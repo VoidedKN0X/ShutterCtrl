@@ -648,7 +648,7 @@ private fun PinPadScreen(
     bottom: @Composable () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
                 Modifier
