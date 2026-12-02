@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl.ui.components
 
+import androidx.compose.ui.draw.shadow
 import com.vknxworks.shutterctrl.ui.theme.PulseColors
 import com.vknxworks.shutterctrl.ui.lock.GuardWindow
 import androidx.compose.animation.animateColorAsState
@@ -462,45 +463,47 @@ fun CtrlBottomBar(
 ) {
     val haptics = LocalHapticFeedback.current
     val shape = CtrlShapes.Card
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(shape)
-            .background(CtrlColors.Surface.copy(alpha = 0.92f))
-            .border(1.dp, CtrlColors.ControlOutline, shape)
-            .padding(horizontal = 8.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEachIndexed { i, item ->
-            val selected = i == selectedIndex
-            val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
-            val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
-            Row(
-                Modifier
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(bg)
-                    .selectable(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(i)
-                        },
-                        role = Role.Tab,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true),
-                    )
-                    .semantics { contentDescription = item.label }
-                    .padding(horizontal = if (selected) 18.dp else 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(if (selected) item.selectedIcon else item.icon, null, Modifier.size(20.dp), tint = fg)
-                if (selected) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+    // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
+    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .height(60.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(PulseColors.Bar)
+                .padding(horizontal = 6.dp)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items.forEachIndexed { i, item ->
+                val selected = i == selectedIndex
+                val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
+                val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
+                Row(
+                    Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(bg)
+                        .selectable(
+                            selected = selected,
+                            onClick = {
+                                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(i)
+                            },
+                            role = Role.Tab,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = true),
+                        )
+                        .semantics { contentDescription = item.label }
+                        .padding(horizontal = if (selected) 18.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(if (selected) item.selectedIcon else item.icon, null, Modifier.size(20.dp), tint = fg)
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+                    }
                 }
             }
         }

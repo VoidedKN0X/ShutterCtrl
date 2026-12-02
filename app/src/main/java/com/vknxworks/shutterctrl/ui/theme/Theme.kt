@@ -188,15 +188,7 @@ private fun schemeFor(p: CtrlPalette) = (if (p.isDark) darkColorScheme() else li
 private val DarkScheme get() = schemeFor(CtrlPalettes.Dark)
 private val LightScheme get() = schemeFor(CtrlPalettes.Light)
 
-// Instrument Sans (variable, weights 300 to 700) for all UI text, JetBrains Mono for numbers, data and labels.
-// Both are bundled (SIL Open Font License 1.1); nothing is downloaded.
-private fun instrumentSans(weight: Int) = Font(
-    R.font.instrument_sans,
-    FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-val InstrumentSans = FontFamily(instrumentSans(400), instrumentSans(500), instrumentSans(600), instrumentSans(700))
+val SystemSans: FontFamily = FontFamily.Default
 
 val JetBrainsMono = FontFamily(
     Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
@@ -205,7 +197,7 @@ val JetBrainsMono = FontFamily(
 )
 
 private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
-    fontFamily = InstrumentSans,
+    fontFamily = SystemSans,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = FontWeight(weight),

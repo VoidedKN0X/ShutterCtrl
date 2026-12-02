@@ -38,7 +38,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Settings export and import:** save your shooting, live view and download settings to a file and use them again later or on another phone. No pairing identity, Bluetooth camera, geotagging, app lock or privacy settings are in it
 - **App lock** with its own PIN and optional fingerprint unlock, and **Hide in screenshots** / **Hide in recent apps** (all off until you turn them on)
 - **English and Dutch:** ShutterCtrl follows your phone's language (Dutch when your phone is set to Dutch, English otherwise); there's no language setting in the app
-- **Ctrl / Pulse look**, shared by every Ctrl app: dark and light, high contrast, one violet accent, Instrument Sans and JetBrains Mono
+- **Ctrl / Pulse look**, shared by every Ctrl app: dark and light, high contrast, one accent colour per app (or your wallpaper's), your phone's own font and JetBrains Mono
 
 ### Not in 0.2
 
@@ -308,4 +308,4 @@ ShutterCtrl is licensed under the [GNU General Public License v3.0](LICENSE). ©
 
 Canon, EOS and PowerShot are trademarks of Canon Inc. ShutterCtrl is not made by or affiliated with Canon.
 
-Fonts, bundled in the app (nothing is downloaded): [Instrument Sans](https://github.com/Instrument/instrument-sans) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License 1.1 ([FONT-LICENSE-InstrumentSans.txt](FONT-LICENSE-InstrumentSans.txt), [FONT-LICENSE-JetBrainsMono.txt](FONT-LICENSE-JetBrainsMono.txt)).
+Font, bundled in the app (nothing is downloaded): [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), under the SIL Open Font License 1.1 ([FONT-LICENSE-JetBrainsMono.txt](FONT-LICENSE-JetBrainsMono.txt)). Everything else uses your phone's own font.
