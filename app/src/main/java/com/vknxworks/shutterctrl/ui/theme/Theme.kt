@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.vknxworks.shutterctrl.R
 
 /** The accent fill (hero cards, primary buttons, power keys, the selected tab, switches that are on). One place. */
-private val AccentFill = Color(0xFFF472B6)
+private val AccentFill get() = PulseAccent.fill(Color(0xFFF472B6))
 
 /**
  * One Ctrl / Signal palette. There are two, [CtrlPalettes.Dark] and [CtrlPalettes.Light], and the app uses the
@@ -64,7 +64,7 @@ data class CtrlPalette(
 )
 
 object CtrlPalettes {
-    val Dark = CtrlPalette(
+    val Dark get() = CtrlPalette(
         isDark = true,
         Accent = AccentFill,
         AccentText = AccentFill,
@@ -88,10 +88,10 @@ object CtrlPalettes {
     )
 
     /** "Signal Light". */
-    val Light = CtrlPalette(
+    val Light get() = CtrlPalette(
         isDark = false,
         Accent = AccentFill,
-        AccentText = Color(0xFFBE185D),
+        AccentText = PulseAccent.ink(Color(0xFFBE185D)),
         Background = Color(0xFFF3F4F7),
         Surface = Color(0xFFFFFFFF),
         Raised = Color(0xFFE9EBEF),
@@ -289,6 +289,8 @@ val Gutter = 20.dp
  */
 @Composable
 fun ShutterCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val pulseContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val palette = if (dark) CtrlPalettes.Dark else CtrlPalettes.Light
     CompositionLocalProvider(LocalCtrlColors provides palette) {
         MaterialTheme(

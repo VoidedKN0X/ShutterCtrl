@@ -216,7 +216,7 @@ fun EntryRow(title: String, subtitle: String?, value: String?, onClick: () -> Un
 /** A small stat: mono label above a value. */
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: String? = null) {
-    CtrlCard(modifier, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+    CtrlCard(modifier, padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp)) {
         SectionLabel(label)
         Spacer(Modifier.size(6.dp))
         Text(value, style = MaterialTheme.typography.titleLarge, color = CtrlColors.Text, maxLines = 1)

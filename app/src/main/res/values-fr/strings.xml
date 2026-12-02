@@ -366,4 +366,7 @@
     <string name="backup_item_bracket">Bracketing</string>
     <string name="backup_item_stack">Focus stacking</string>
     <string name="ok">OK</string>
+    <string name="pulse_appearance">Apparence</string>
+    <string name="pulse_wallpaper">Couleur du fond d\'écran</string>
+    <string name="pulse_wallpaper_subtitle">Utiliser la couleur de votre fond d\'écran comme couleur d\'accent au lieu de celle de l\'app</string>
 </resources>

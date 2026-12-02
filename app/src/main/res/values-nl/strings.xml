@@ -393,4 +393,7 @@
     <string name="ok">OK</string>
     <string name="ctl_ev">Bel.</string>
     <string name="label_footer_badges">Google-vrij · Zonder telemetrie · arm64</string>
+    <string name="pulse_appearance">Weergave</string>
+    <string name="pulse_wallpaper">Kleur uit je achtergrond</string>
+    <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
 </resources>

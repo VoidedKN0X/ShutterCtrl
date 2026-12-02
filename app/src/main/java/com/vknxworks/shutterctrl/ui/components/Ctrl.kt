@@ -90,16 +90,7 @@ val LocalBottomClearance = compositionLocalOf { 0.dp }
 /** "SUM/CTRL": the app's wordmark, the slash in the accent. */
 @Composable
 fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
-    Text(
-        buildAnnotatedString {
-            append(name.uppercase())
-            withStyle(SpanStyle(color = CtrlColors.AccentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.Wordmark,
-        color = CtrlColors.Text,
-        modifier = modifier,
-    )
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /** A mono section label: UPPERCASE, spaced out, muted. */
@@ -131,14 +122,12 @@ fun StatusTag(text: String, active: Boolean, modifier: Modifier = Modifier, colo
 fun CtrlCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(16.dp),
+    padding: PaddingValues = PaddingValues(vertical = 16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface)
-            .border(1.dp, CtrlColors.Outline, CtrlShapes.Card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -173,16 +162,15 @@ fun CtrlHeroCard(
     Column(
         modifier
             .clip(CtrlShapes.Hero)
-            .background(CtrlColors.Accent)
             .then(click)
-            .padding(18.dp),
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label.uppercase(), style = CtrlType.LabelStrong, color = CtrlColors.OnAccent, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (meta != null) Text(meta.uppercase(), style = CtrlType.LabelStrong, color = CtrlColors.OnAccent, maxLines = 1)
+            Text(label, style = CtrlType.LabelStrong, color = CtrlColors.Text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (meta != null) Text(meta, style = CtrlType.LabelStrong, color = CtrlColors.Text, maxLines = 1)
         }
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.OnAccent) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.Text) {
             content()
         }
     }
@@ -292,8 +280,8 @@ fun CtrlButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    container: Color = CtrlColors.Accent,
-    content: Color = CtrlColors.OnAccent,
+    container: Color = PulseColors.Strong,
+    content: Color = PulseColors.OnStrong,
 ) {
     Button(
         onClick = onClick,

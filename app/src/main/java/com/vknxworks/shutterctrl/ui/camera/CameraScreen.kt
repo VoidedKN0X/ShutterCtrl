@@ -124,7 +124,7 @@ private fun ConnectPanel(link: Link) {
     ) {
         if (link is Link.Connecting) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(22.dp), color = CtrlColors.OnAccent, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(22.dp), color = CtrlColors.Text, strokeWidth = 2.dp)
                 Spacer(Modifier.size(12.dp))
                 Text(link.host, style = MaterialTheme.typography.headlineSmall)
             }
