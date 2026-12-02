@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.vknxworks.shutterctrl.R
 
 /** The accent fill (hero cards, primary buttons, power keys, the selected tab, switches that are on). One place. */
-private val AccentFill = Color(0xFFB48CFF)
+private val AccentFill = Color(0xFFF472B6)
 
 /**
  * One Ctrl / Signal palette. There are two, [CtrlPalettes.Dark] and [CtrlPalettes.Light], and the app uses the
@@ -68,47 +68,47 @@ object CtrlPalettes {
         isDark = true,
         Accent = AccentFill,
         AccentText = AccentFill,
-        Background = Color(0xFF08080A),
-        Surface = Color(0xFF141417),
-        Raised = Color(0xFF1C1C21),
-        Outline = Color(0xFF232328),
-        ControlOutline = Color(0xFF2A2A2F),
-        Divider = Color(0xFF1E1E23),
-        Text = Color(0xFFF4F4F2),
-        Muted = Color(0xFFA3A3AB),
-        Inactive = Color(0xFF8C8C94),
-        SwitchTrackOff = Color(0xFF2A2A30),
-        SwitchKnobOff = Color(0xFF8C8C94),
-        ProgressTrack = Color(0xFF26262C),
-        ProgressFill = Color(0xFFF4F4F2),
-        EmptyCell = Color(0xFF3A3A41),
-        Error = Color(0xFFFF6B6B),
-        OnError = Color(0xFF08080A),
-        OnAccent = Color(0xFF08080A),
+        Background = Color(0xFF000000),
+        Surface = Color(0xFF111215),
+        Raised = Color(0xFF1A1B1F),
+        Outline = Color(0xFF111215),
+        ControlOutline = Color(0xFF1F2025),
+        Divider = Color(0xFF1C1D22),
+        Text = Color(0xFFF4F5F7),
+        Muted = Color(0xFF8E929B),
+        Inactive = Color(0xFF7A7E87),
+        SwitchTrackOff = Color(0xFF26272D),
+        SwitchKnobOff = Color(0xFF7A7E87),
+        ProgressTrack = Color(0xFF1F2025),
+        ProgressFill = Color(0xFFF4F5F7),
+        EmptyCell = Color(0xFF2E2F35),
+        Error = Color(0xFFFB7185),
+        OnError = Color(0xFF000000),
+        OnAccent = Color(0xFF000000),
     )
 
     /** "Signal Light". */
     val Light = CtrlPalette(
         isDark = false,
         Accent = AccentFill,
-        AccentText = Color(0xFF6A3BDB),
-        Background = Color(0xFFF5F5F1),
+        AccentText = Color(0xFFBE185D),
+        Background = Color(0xFFF3F4F7),
         Surface = Color(0xFFFFFFFF),
-        Raised = Color(0xFFECECE7),
-        Outline = Color(0xFFDEDED7),
-        ControlOutline = Color(0xFFD2D2CA),
-        Divider = Color(0xFFE6E6E0),
-        Text = Color(0xFF0B0B0D),
-        Muted = Color(0xFF5C5C64),
-        Inactive = Color(0xFF74747C),
-        SwitchTrackOff = Color(0xFFDCDCD5),
-        SwitchKnobOff = Color(0xFF74747C),
-        ProgressTrack = Color(0xFFE2E2DC),
-        ProgressFill = Color(0xFF0B0B0D),
-        EmptyCell = Color(0xFFC9C9C1),
-        Error = Color(0xFFD93636),
+        Raised = Color(0xFFE9EBEF),
+        Outline = Color(0xFFFFFFFF),
+        ControlOutline = Color(0xFFD9DCE2),
+        Divider = Color(0xFFECEEF1),
+        Text = Color(0xFF111216),
+        Muted = Color(0xFF5E626C),
+        Inactive = Color(0xFF747882),
+        SwitchTrackOff = Color(0xFFDADDE3),
+        SwitchKnobOff = Color(0xFF747882),
+        ProgressTrack = Color(0xFFE3E6EA),
+        ProgressFill = Color(0xFF111216),
+        EmptyCell = Color(0xFFCDD1D8),
+        Error = Color(0xFFD12B4A),
         OnError = Color(0xFFFFFFFF),
-        OnAccent = Color(0xFF08080A),
+        OnAccent = Color(0xFF000000),
     )
 }
 
@@ -188,15 +188,15 @@ private fun schemeFor(p: CtrlPalette) = (if (p.isDark) darkColorScheme() else li
 private val DarkScheme = schemeFor(CtrlPalettes.Dark)
 private val LightScheme = schemeFor(CtrlPalettes.Light)
 
-// Space Grotesk (variable, weights 300 to 700) for all UI text, JetBrains Mono for numbers, data and labels.
+// Instrument Sans (variable, weights 300 to 700) for all UI text, JetBrains Mono for numbers, data and labels.
 // Both are bundled (SIL Open Font License 1.1); nothing is downloaded.
-private fun grotesk(weight: Int) = Font(
-    R.font.space_grotesk,
+private fun instrumentSans(weight: Int) = Font(
+    R.font.instrument_sans,
     FontWeight(weight),
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-val SpaceGrotesk = FontFamily(grotesk(400), grotesk(500), grotesk(600), grotesk(700))
+val InstrumentSans = FontFamily(instrumentSans(400), instrumentSans(500), instrumentSans(600), instrumentSans(700))
 
 val JetBrainsMono = FontFamily(
     Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
@@ -205,7 +205,7 @@ val JetBrainsMono = FontFamily(
 )
 
 private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
-    fontFamily = SpaceGrotesk,
+    fontFamily = InstrumentSans,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = FontWeight(weight),
@@ -261,15 +261,15 @@ private val AppTypography = Typography(
 /** Shapes: cards 22dp, hero cards and sheets 26dp, controls 14 to 16dp, chips 10dp. */
 object CtrlShapes {
     val Card = RoundedCornerShape(22.dp)
-    val Hero = RoundedCornerShape(26.dp)
+    val Hero = RoundedCornerShape(30.dp)
     val Sheet = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-    val Dialog = RoundedCornerShape(26.dp)
-    val Button = RoundedCornerShape(18.dp)
+    val Dialog = RoundedCornerShape(30.dp)
+    val Button = RoundedCornerShape(percent = 50)
     val Control = RoundedCornerShape(14.dp)
     val Field = RoundedCornerShape(16.dp)
-    val Chip = RoundedCornerShape(10.dp)
+    val Chip = RoundedCornerShape(percent = 50)
     val Key = RoundedCornerShape(22.dp)
-    val Dot = RoundedCornerShape(2.dp)
+    val Dot = RoundedCornerShape(percent = 50)
 }
 
 private val AppShapes = Shapes(

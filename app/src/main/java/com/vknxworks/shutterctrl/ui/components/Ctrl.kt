@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl.ui.components
 
+import com.vknxworks.shutterctrl.ui.theme.PulseColors
 import com.vknxworks.shutterctrl.ui.lock.GuardWindow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -264,7 +265,7 @@ fun CtrlSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier
     val track by animateColorAsState(if (checked) CtrlColors.Accent else CtrlColors.SwitchTrackOff, label = "switch-track")
     val knob by animateColorAsState(if (checked) CtrlColors.OnAccent else CtrlColors.SwitchKnobOff, label = "switch-knob")
     val x by animateDpAsState(if (checked) 20.dp else 0.dp, label = "switch-x")
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(percent = 50)
     Box(
         modifier
             .size(width = 52.dp, height = 32.dp)
@@ -279,7 +280,7 @@ fun CtrlSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier
             )
             .padding(4.dp),
     ) {
-        Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(7.dp)).background(knob))
+        Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(percent = 50)).background(knob))
     }
 }
 
@@ -298,7 +299,7 @@ fun CtrlButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 56.dp),
-        shape = CtrlShapes.Button,
+        shape = RoundedCornerShape(percent = 50),
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,
@@ -487,12 +488,12 @@ fun CtrlBottomBar(
     ) {
         items.forEachIndexed { i, item ->
             val selected = i == selectedIndex
-            val bg by animateColorAsState(if (selected) CtrlColors.Accent else Color.Transparent, label = "tab-bg")
-            val fg by animateColorAsState(if (selected) CtrlColors.OnAccent else CtrlColors.Muted, label = "tab-fg")
+            val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
+            val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
             Row(
                 Modifier
                     .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(bg)
                     .selectable(
                         selected = selected,

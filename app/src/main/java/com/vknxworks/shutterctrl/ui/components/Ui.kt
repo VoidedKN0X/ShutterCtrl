@@ -67,7 +67,7 @@ import com.vknxworks.shutterctrl.ui.theme.Gutter
 // ---------- Top bars ----------
 
 /**
- * Top bar for pushed screens: the square back button and the title in Space Grotesk. No colour fill.
+ * Top bar for pushed screens: the square back button and the title in Instrument Sans. No colour fill.
  * Draws its own status bar inset.
  */
 @Composable
