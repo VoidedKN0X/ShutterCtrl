@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl.ui.nav
 
+import com.vknxworks.shutterctrl.ui.theme.PulseStatusBar
 import com.vknxworks.shutterctrl.ui.theme.pulseGlow
 import com.vknxworks.shutterctrl.ui.theme.LocalCtrlColors
 import androidx.annotation.StringRes
@@ -131,6 +132,7 @@ private fun MainScaffold() {
             } else {
                 PhoneLayout(navController, showTabs = selectedIndex >= 0, selectedIndex = selectedIndex, onSelect = ::selectTab)
             }
+            PulseStatusBar(LocalCtrlColors.current.isDark)
         }
     }
 }

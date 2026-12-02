@@ -1,5 +1,15 @@
 package com.vknxworks.shutterctrl.ui.theme
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.core.animateFloatAsState
@@ -84,14 +94,52 @@ object PulseAccent {
     fun ink(base: Color): Color = if (enabled) light ?: base else base
 }
 
-/** The soft accent glow behind the top of a screen. */
+/** The soft accent glow behind the top of a screen, brightest behind the status bar. */
 fun Modifier.pulseGlow(dark: Boolean): Modifier = drawBehind {
     val r = size.width * 0.95f
-    val c = Offset(size.width * 0.25f, 40.dp.toPx())
+    // Centred on the top edge, so the glow carries on behind the status bar.
+    val c = Offset(size.width * 0.25f, 0f)
     drawCircle(
         Brush.radialGradient(0f to PulseColors.Glow.copy(alpha = if (dark) 0.20f else 0.16f), 1f to Color.Transparent, center = c, radius = r),
         radius = r,
         center = c,
+    )
+}
+
+/**
+ * What shows behind the status bar: the screen's background with the same accent glow as [pulseGlow],
+ * slightly see-through and fading out just below the clock, so the top of the screen follows the theme
+ * instead of a flat black (or white) strip, and lists scroll softly under it. Put it last in the root Box.
+ */
+@Composable
+fun BoxScope.PulseStatusBar(dark: Boolean) {
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (top <= 0.dp) return
+    val fade = 18.dp
+    val bg = MaterialTheme.colorScheme.background
+    val glow = PulseColors.Glow
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(top + fade)
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawBehind {
+                drawRect(bg.copy(alpha = 0.86f))
+                val r = size.width * 0.95f
+                val c = Offset(size.width * 0.25f, 0f)
+                drawCircle(
+                    Brush.radialGradient(0f to glow.copy(alpha = if (dark) 0.20f else 0.16f), 1f to Color.Transparent, center = c, radius = r),
+                    radius = r,
+                    center = c,
+                )
+                // Solid under the status bar, then a soft fade into the screen.
+                val solid = top.toPx() / size.height
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Black, solid to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
     )
 }
 
