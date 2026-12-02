@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl.ui.nav
 
+import com.vknxworks.shutterctrl.ui.theme.pulseBackground
 import com.vknxworks.shutterctrl.ui.theme.PulseStatusBar
 import com.vknxworks.shutterctrl.ui.theme.pulseGlow
 import com.vknxworks.shutterctrl.ui.theme.LocalCtrlColors
@@ -67,7 +68,7 @@ import com.vknxworks.shutterctrl.ui.theme.CtrlColors
 
 @Composable
 fun AppRoot() {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         MainScaffold()
     }
 }
@@ -104,7 +105,7 @@ private fun MainScaffold() {
             if (maxWidth >= 600.dp) {
                 Row(Modifier.fillMaxSize()) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         modifier = Modifier.fillMaxHeight().statusBarsPadding(),
                     ) {
                         Spacer(Modifier.weight(1f))
