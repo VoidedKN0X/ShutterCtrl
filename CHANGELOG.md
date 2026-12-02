@@ -4,6 +4,14 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.8.1 (2026-12-02)
+
+Built and checked by CI only: not yet run on a phone when it was published.
+
+### Fixed
+
+- **"Colour from wallpaper" now reaches every control.** With the switch on, standard controls such as loading spinners, text cursors and selections, sliders and date or time pickers also take your wallpaper's colour instead of staying in ShutterCtrl's own colour.
+
 ## v0.8.0 (2026-12-02)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
