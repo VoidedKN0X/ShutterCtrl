@@ -1,4 +1,5 @@
 package com.vknxworks.shutterctrl.ui.nav
+import com.vknxworks.shutterctrl.ui.theme.islandSource
 
 import com.vknxworks.shutterctrl.ui.theme.pulseBackground
 import com.vknxworks.shutterctrl.ui.theme.PulseStatusBar
@@ -161,7 +162,7 @@ private fun PhoneLayout(navController: NavHostController, showTabs: Boolean, sel
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = CameraRoute) {
+    NavHost(navController, startDestination = CameraRoute, modifier = Modifier.islandSource()) {
         composable<CameraRoute> { CameraScreen() }
         composable<CardRoute> { CardScreen() }
         composable<LiveViewRoute> { LiveViewScreen() }
