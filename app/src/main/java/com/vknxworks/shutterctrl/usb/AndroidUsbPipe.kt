@@ -57,9 +57,36 @@ class AndroidUsbPipe private constructor(
         }
     }
 
-    override fun bulkOut(b: ByteArray, off: Int, len: Int, timeoutMs: Int): Int = use { conn.bulkTransfer(epOut, b, off, len, timeoutMs) }
+    override fun bulkOut(b: ByteArray, off: Int, len: Int, timeoutMs: Int): Int = use { timed(timeoutMs) { conn.bulkTransfer(epOut, b, off, len, timeoutMs) } }
 
-    override fun bulkIn(b: ByteArray, off: Int, len: Int, timeoutMs: Int): Int = use { conn.bulkTransfer(epIn, b, off, len, timeoutMs) }
+    override fun bulkIn(b: ByteArray, off: Int, len: Int, timeoutMs: Int): Int = use { timed(timeoutMs) { conn.bulkTransfer(epIn, b, off, len, timeoutMs) } }
+
+    /**
+     * Android's bulkTransfer returns -1 for a timeout and for every other error alike. A -1 that came back in
+     * less than half the timeout wasn't a timeout: report it as [PtpUsb.TRANSFER_ERROR] (a stall, or the
+     * kernel refusing the transfer), so the client can clear the halt or use smaller transfers.
+     */
+    private inline fun timed(timeoutMs: Int, block: () -> Int): Int {
+        val t0 = System.nanoTime()
+        val n = block()
+        if (n >= 0 || timeoutMs < 100) return n
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        return if (ms < timeoutMs / 2) PtpUsb.TRANSFER_ERROR else n
+    }
+
+    override fun clearHaltIn(): Boolean =
+        use {
+            conn.controlTransfer(
+                REQUEST_TYPE_STANDARD_ENDPOINT_OUT, REQUEST_CLEAR_FEATURE, FEATURE_ENDPOINT_HALT,
+                epIn.address, null, 0, CONTROL_TIMEOUT_MS,
+            )
+        } >= 0
+
+    override fun describe(): String = describeDevice(device) +
+        "; claimed interface ${iface.id} (alt ${iface.alternateSetting}); bulk-in 0x%02X %d bytes, bulk-out 0x%02X %d bytes, interrupt %s".format(
+            epIn.address, epIn.maxPacketSize, epOut.address, epOut.maxPacketSize,
+            epEvent?.let { "0x%02X %d bytes".format(it.address, it.maxPacketSize) } ?: "none",
+        )
 
     override fun interruptIn(b: ByteArray, len: Int, timeoutMs: Int): Int {
         val ep = epEvent ?: return -1
@@ -98,6 +125,24 @@ class AndroidUsbPipe private constructor(
     companion object {
         private const val CONTROL_TIMEOUT_MS = 2_000
 
+        // USB 2.0 spec 9.4.1/9.4.5: CLEAR_FEATURE(ENDPOINT_HALT) to an endpoint, what libusb_clear_halt sends.
+        private const val REQUEST_TYPE_STANDARD_ENDPOINT_OUT = 0x02
+        private const val REQUEST_CLEAR_FEATURE = 0x01
+        private const val FEATURE_ENDPOINT_HALT = 0x00
+
+        /** The USB ids and interfaces of [device], for error reports. */
+        fun describeDevice(device: UsbDevice): String {
+            val ifaces = (0 until device.interfaceCount).joinToString(", ") {
+                val i = device.getInterface(it)
+                "#${i.id}/${i.alternateSetting} class ${i.interfaceClass}/${i.interfaceSubclass}/${i.interfaceProtocol}"
+            }
+            val name = runCatching { device.productName }.getOrNull()?.trim().orEmpty()
+            val version = runCatching { device.version }.getOrNull().orEmpty()
+            return "USB %04X:%04X \"%s\" (USB device version %s), %d configuration(s), interfaces: %s".format(
+                device.vendorId, device.productId, name, version, device.configurationCount, ifaces,
+            )
+        }
+
         /** The camera's PTP interface: Still Image class 6, subclass 1, protocol 1 (or any class 6 interface). */
         fun ptpInterface(device: UsbDevice): UsbInterface? {
             val all = (0 until device.interfaceCount).map { device.getInterface(it) }
@@ -109,8 +154,8 @@ class AndroidUsbPipe private constructor(
 
         /** Opens the camera's PTP interface. Needs the user's USB permission for [device]. */
         fun open(manager: UsbManager, device: UsbDevice): AndroidUsbPipe {
-            if (!manager.hasPermission(device)) throw UsbOpenException("No permission for this USB device")
-            val iface = ptpInterface(device) ?: throw UsbOpenException("This USB device has no camera (PTP) interface")
+            if (!manager.hasPermission(device)) throw UsbOpenException("UsbManager.hasPermission is false for this device")
+            val iface = ptpInterface(device) ?: throw UsbOpenException("No still-image (class 6) interface")
             var epIn: UsbEndpoint? = null
             var epOut: UsbEndpoint? = null
             var epEvent: UsbEndpoint? = null
@@ -122,12 +167,16 @@ class AndroidUsbPipe private constructor(
                     ep.type == UsbConstants.USB_ENDPOINT_XFER_INT && ep.direction == UsbConstants.USB_DIR_IN -> if (epEvent == null) epEvent = ep
                 }
             }
-            if (epIn == null || epOut == null) throw UsbOpenException("The camera's USB interface has no bulk endpoints")
-            val conn = manager.openDevice(device) ?: throw UsbOpenException("Couldn't open the USB device")
+            if (epIn == null || epOut == null) throw UsbOpenException("Interface ${iface.id} has no bulk-in and bulk-out endpoints")
+            val conn = try {
+                manager.openDevice(device)
+            } catch (e: Exception) {
+                throw UsbOpenException("UsbManager.openDevice threw ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+            } ?: throw UsbOpenException("UsbManager.openDevice returned null (the device is gone or can't be opened)")
             // force = true: take the interface from the system's own MTP/PTP handler (e.g. the Files app).
             if (!conn.claimInterface(iface, true)) {
                 conn.close()
-                throw UsbOpenException("Couldn't claim the camera's USB interface")
+                throw UsbOpenException("claimInterface(interface ${iface.id}, force) returned false (another app or the system holds it)")
             }
             return AndroidUsbPipe(manager, device, conn, iface, epIn, epOut, epEvent)
         }

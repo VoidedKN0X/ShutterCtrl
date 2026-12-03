@@ -20,6 +20,8 @@ import com.vknxworks.shutterctrl.ptp.PtpResult
 import com.vknxworks.shutterctrl.ptp.PtpTransport
 import com.vknxworks.shutterctrl.ptp.PtpUsbClient
 import com.vknxworks.shutterctrl.ptp.Rc
+import com.vknxworks.shutterctrl.ptp.SetupException
+import com.vknxworks.shutterctrl.ptp.SetupStep
 import com.vknxworks.shutterctrl.ptp.UsbDetachedException
 import com.vknxworks.shutterctrl.ptp.UsbOpenException
 import com.vknxworks.shutterctrl.usb.UsbCameras
@@ -48,9 +50,20 @@ sealed interface Link {
     /** [host] is the camera's address, or "USB" over a cable ([usb] true). */
     data class Connecting(val host: String, val usb: Boolean = false) : Link
     data class Connected(val host: String, val name: String, val info: DeviceInfo, val usb: Boolean = false) : Link
-    data class Failed(val host: String, val reason: Reason, val detail: String = "", val usb: Boolean = false) : Link
+    /**
+     * [step] is the set-up step that failed (null once connected, or when nothing was sent yet); [report] is
+     * the technical report the Camera tab shows for copying (USB only, English, no personal data).
+     */
+    data class Failed(
+        val host: String,
+        val reason: Reason,
+        val detail: String = "",
+        val usb: Boolean = false,
+        val step: SetupStep? = null,
+        val report: String = "",
+    ) : Link
 
-    enum class Reason { UNREACHABLE, REFUSED, LOST, NOT_CANON, NOT_LOCAL, USB_DETACHED, USB_DENIED, USB_OPEN }
+    enum class Reason { UNREACHABLE, REFUSED, LOST, NOT_CANON, NOT_LOCAL, USB_DETACHED, USB_DENIED, USB_OPEN, USB_SETUP }
 }
 
 data class CardState(
@@ -169,31 +182,76 @@ class CameraSession(
                 return@requestPermission
             }
             scope.launch {
+                var client: PtpUsbClient? = null
+                var device = runCatching { com.vknxworks.shutterctrl.usb.AndroidUsbPipe.describeDevice(camera.device) }.getOrDefault("")
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        val c = PtpUsbClient(usb.open(camera), camera.name)
+                        val pipe = try {
+                            usb.open(camera)
+                        } catch (e: Exception) {
+                            throw SetupException(SetupStep.OPEN_USB, e.message ?: e.javaClass.simpleName, cause = e)
+                        }
+                        device = runCatching { pipe.describe() }.getOrDefault(device)
+                        val c = PtpUsbClient(pipe, camera.name)
+                        client = c
                         try {
                             c.start()
                         } catch (e: Exception) {
-                            c.close(); throw e
+                            c.onClosed = null
+                            c.close()
+                            throw SetupException(SetupStep.USB_START, e.message ?: e.javaClass.simpleName, cause = e)
                         }
-                        c to openSession(c)
+                        val (info, firstEvents) = openSessionUsb(c)
+                        Triple(c, info, firstEvents)
                     }
                 }
-                result.onSuccess { (c, info) ->
+                result.onSuccess { (c, info, firstEvents) ->
                     if (!usb.isAttached(camera.key)) {
                         c.onClosed = null; c.close()
                         _link.value = Link.Failed(label, Link.Reason.USB_DETACHED, usb = true)
                         return@onSuccess
                     }
                     usbKey = camera.key
+                    firstEvents?.let { applyEvents(it) }
                     connected(c, info, label)
                 }.onFailure { e ->
-                    val reason = if (!usb.isAttached(camera.key) || e is UsbDetachedException) Link.Reason.USB_DETACHED else failReason(e)
-                    _link.value = Link.Failed(label, reason, e.message.orEmpty(), usb = true)
+                    val detached = !usb.isAttached(camera.key) || e is UsbDetachedException || e.cause is UsbDetachedException
+                    val step = (e as? SetupException)?.step
+                    val reason = when {
+                        detached -> Link.Reason.USB_DETACHED
+                        step == SetupStep.OPEN_USB -> Link.Reason.USB_OPEN
+                        e is SetupException && e.cause is PtpException && e.cause !is SetupException && (e.cause as PtpException).code == -1 -> Link.Reason.NOT_CANON
+                        else -> Link.Reason.USB_SETUP
+                    }
+                    val report = usbReport(step, e, device, client?.setupLog.orEmpty(), detached)
+                    _link.value = Link.Failed(label, reason, e.message.orEmpty(), usb = true, step = step, report = report)
                 }
             }
         }
+    }
+
+    /** The text of the USB error report: plain technical lines the owner can copy and send. */
+    private fun usbReport(step: SetupStep?, e: Throwable, device: String, log: List<String>, detached: Boolean): String {
+        val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+        val code = (e as? PtpException)?.code ?: 0
+        return buildString {
+            appendLine("ShutterCtrl $version, Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+            appendLine("Failed step: ${step?.name ?: "none, the connection was lost after it was set up"}")
+            appendLine("Error: ${e.message ?: e.javaClass.simpleName}")
+            if (code > 0) appendLine("PTP response: ${Rc.describe(code)}")
+            val cause = e.cause
+            if (cause != null && cause.message != e.message) appendLine("Cause: ${cause.javaClass.simpleName}: ${cause.message.orEmpty()}")
+            if (detached) appendLine("Camera no longer attached (cable pulled, camera off, or USB reset)")
+            if (device.isNotBlank()) appendLine("Device: $device")
+            log.forEach { appendLine("- $it") }
+        }.trimEnd()
+    }
+
+    /** Canon GetEvent data into the property and allowed-values state (new pictures are left to the poll). */
+    private fun applyEvents(data: ByteArray) {
+        val ev = runCatching { CanonEventParser.parse(data) }.getOrNull() ?: return
+        if (ev.props.isNotEmpty()) _props.update { it + ev.props }
+        if (ev.allowed.isNotEmpty()) _allowed.update { it + ev.allowed }
     }
 
     private fun connected(c: PtpTransport, info: DeviceInfo, host: String) {
@@ -252,6 +310,58 @@ class CameraSession(
         }
     }
 
+    /**
+     * Session set-up over USB, in libgphoto2's order (camera_init and camera_prepare_canon_eos_capture,
+     * which tether the EOS R50/R10/R7/R6): OpenSession with its retries, GetDeviceInfo inside the session,
+     * Canon SetRemoteMode(1) and SetEventMode(1), then a first GetEvent. Every step's response code is
+     * checked, and a failure says which step it was. Returns the device info and the first GetEvent data
+     * (the camera's current settings). Closes [c] on failure.
+     */
+    private fun openSessionUsb(c: PtpUsbClient): Pair<DeviceInfo, ByteArray?> {
+        var step = SetupStep.OPEN_SESSION
+        try {
+            val open = c.openSession(1)
+            if (open.code != Rc.OK && open.code != Rc.SESSION_ALREADY_OPEN) {
+                throw SetupException(step, "0x1002 OpenSession answered ${Rc.describe(open.code)}", open.code)
+            }
+            step = SetupStep.GET_DEVICE_INFO
+            val di = c.transact(Op.GET_DEVICE_INFO)
+            if (di.code != Rc.OK || di.data == null) {
+                throw SetupException(step, "0x1001 GetDeviceInfo answered ${Rc.describe(di.code)}${if (di.data == null) " without data" else ""}", di.code)
+            }
+            val info = try {
+                DeviceInfo.parse(di.data)
+            } catch (e: Exception) {
+                throw SetupException(step, "GetDeviceInfo data (${di.data.size} bytes) didn't parse: ${e.message}", cause = e)
+            }
+            if (!info.manufacturer.contains("Canon", ignoreCase = true)) {
+                throw SetupException(step, "Not a Canon camera (manufacturer \"${info.manufacturer}\")", cause = PtpException("Not a Canon camera", -1))
+            }
+            if (info.supports(Op.EOS_SET_REMOTE_MODE)) {
+                step = SetupStep.REMOTE_MODE
+                val r = c.transact(Op.EOS_SET_REMOTE_MODE, intArrayOf(1))
+                if (r.code != Rc.OK) throw SetupException(step, "0x9114 SetRemoteMode(1) answered ${Rc.describe(r.code)}", r.code)
+            }
+            if (info.supports(Op.EOS_SET_EVENT_MODE)) {
+                step = SetupStep.EVENT_MODE
+                val r = c.transact(Op.EOS_SET_EVENT_MODE, intArrayOf(1))
+                if (r.code != Rc.OK) throw SetupException(step, "0x9115 SetEventMode(1) answered ${Rc.describe(r.code)}", r.code)
+            }
+            var events: ByteArray? = null
+            if (info.supports(Op.EOS_GET_EVENT)) {
+                step = SetupStep.FIRST_EVENT_POLL
+                val r = c.transact(Op.EOS_GET_EVENT)
+                if (r.code != Rc.OK) throw SetupException(step, "0x9116 GetEvent answered ${Rc.describe(r.code)}", r.code)
+                events = r.data
+            }
+            return info to events
+        } catch (e: Exception) {
+            c.onClosed = null
+            c.close()
+            throw if (e is SetupException) e else SetupException(step, e.message ?: e.javaClass.simpleName, (e as? PtpException)?.code ?: 0, e)
+        }
+    }
+
     private fun lost(e: Throwable) {
         val l = _link.value
         if (l !is Link.Connected) return
@@ -260,8 +370,10 @@ class CameraSession(
             usbGone()
             return
         }
+        val usbLog = if (l.usb) (client as? PtpUsbClient)?.setupLog else null
         teardown()
-        _link.value = Link.Failed(l.host, Link.Reason.LOST, e.message.orEmpty(), usb = l.usb)
+        val report = if (usbLog != null) usbReport(null, e, "", usbLog, false) else ""
+        _link.value = Link.Failed(l.host, Link.Reason.LOST, e.message.orEmpty(), usb = l.usb, report = report)
     }
 
     /**

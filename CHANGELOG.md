@@ -4,6 +4,23 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## Unreleased
+
+Not tested with a real camera yet: these changes follow what libgphoto2 does with the EOS R50, R10, R7 and R6 over USB, and were only run against ShutterCtrl's simulated camera.
+
+### Fixed
+
+- **Connecting over USB follows libgphoto2's start sequence.** The first test with a real camera (an EOS R50 on an OPPO Find X9 Pro) listed the camera but failed to connect. ShutterCtrl now connects the way libgphoto2 (the library behind gphoto2, darktable and Entangle, which tethers the R50) does: it opens the session first and only then asks for the camera's details, and it checks the camera's answer to every step (Canon remote mode, event mode and a first status read) instead of carrying on after an error.
+- **Leftovers from an earlier connection are read first.** libgphoto2 found that an EOS R50 (and an EOS M50) doesn't answer a new connection while data or an answer from an interrupted one is still waiting on the cable. ShutterCtrl now reads and throws away anything left over before it starts, as libgphoto2 does since November 2026.
+- **No more reset of a busy camera at the start.** ShutterCtrl used to send the camera a USB reset straight away when it said it was busy. libgphoto2 found that an EOS R50 recovers from an interrupted connection by itself unless it gets that reset, so the reset is now only sent when the camera doesn't answer the "open session" request.
+- **A slow camera gets three tries.** If the camera doesn't answer "open session" within 1.5 seconds, ShutterCtrl resets the USB connection and tries again, up to three times (libgphoto2 says Canon cameras "occasionally need 2 retries"). If the camera says the session number is wrong, the next number is tried.
+- **A stalled USB read is cleared.** When a read from the camera fails straight away (not a timeout), ShutterCtrl clears the stall on that endpoint and reads again, as libgphoto2 does. If it fails again it switches to smaller transfers (16 KB) before giving up.
+
+### Changed
+
+- **The USB error says exactly what failed.** When connecting over USB fails, the Camera tab now names the step that went wrong (opening the USB device, opening a session, reading the camera's details, Canon remote mode, event mode or the first status read) and shows an error report: the camera's answer code (for example 0x2019 DeviceBusy), whether a USB transfer timed out or failed, the camera's USB ids and endpoints, and each start-up step with its result. You can select the report or tap **Copy report** and send it along with a bug report. A lost USB connection also shows its report. The report contains no personal data, only ShutterCtrl's version, the Android version and phone model, and the camera's USB details.
+- **USB tips after a failed connection**, in English, Dutch, French and German: wait 10 seconds or turn the camera off and on, close Android's "open with" prompt or the Files or photo import app if it opened, check ColorOS's **OTG connection** switch (it turns itself off after about 10 minutes without a device), plug in directly without a hub with a data cable, a camera battery that isn't low, and the camera's Wi-Fi and Bluetooth off.
+
 ## v0.10.2 (2026-12-03)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

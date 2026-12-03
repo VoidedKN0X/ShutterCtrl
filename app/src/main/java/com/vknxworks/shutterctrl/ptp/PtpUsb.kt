@@ -111,7 +111,69 @@ object PtpUsb {
         return DeviceStatus(code, IntArray(count) { bb.int })
     }
 
+    /**
+     * A bulk-in read of [n] bytes that is one whole response container (its length field equals [n]).
+     * libgphoto2's ptp_usb_drain_pending stops at this: the response ends what an earlier session left behind.
+     */
+    fun isWholeResponse(b: ByteArray, n: Int): Boolean {
+        if (n < HEADER_SIZE) return false
+        val bb = ByteBuffer.wrap(b, 0, HEADER_SIZE).order(ByteOrder.LITTLE_ENDIAN)
+        val length = bb.int.toLong() and 0xFFFFFFFFL
+        val type = bb.short.toInt() and 0xFFFF
+        return length == n.toLong() && type == TYPE_RESPONSE
+    }
+
+    /**
+     * bulkIn/bulkOut result of a transfer that failed straight away (a stall or another USB error), as
+     * opposed to -1 for a timeout. Android's bulkTransfer gives -1 for both; `AndroidUsbPipe` tells them
+     * apart by how long the call took.
+     */
+    const val TRANSFER_ERROR = -2
+
+    /**
+     * Transfer size after a bulk-in error that a clear-halt didn't fix: Android's documented bulkTransfer
+     * limit before Android 9, a whole number of packets at every USB speed.
+     */
+    const val SMALL_TRANSFER = 16 * 1024
+
     private fun le(size: Int): ByteBuffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
+}
+
+/**
+ * The OpenSession retry rules of libgphoto2's camera_init (camlibs/ptp2/library.c), which tethers the
+ * EOS R50, R10, R7 and R6 over USB. Pure, so the order of tries is unit-tested.
+ *
+ * - OK or SessionAlreadyOpen: done.
+ * - InvalidTransactionID: try the next session id (up to 10 tries), then once more with session id 1
+ *   after a class Device Reset.
+ * - No answer, a broken answer or a USB error: class Device Reset, then try again (3 tries in all).
+ * - Any other response code: try again without a reset (3 tries in all).
+ */
+object UsbStart {
+    sealed interface Outcome {
+        data class Response(val code: Int) : Outcome
+        /** No response within the start timeout, a container that wasn't a response, or a USB error. */
+        data object NoAnswer : Outcome
+    }
+
+    sealed interface Next {
+        data object Done : Next
+        data class Retry(val sessionId: Int, val resetFirst: Boolean) : Next
+        data object GiveUp : Next
+    }
+
+    /** What to do after try number [tries] (1 for the first) with [sessionId] gave [outcome]. */
+    fun next(outcome: Outcome, tries: Int, sessionId: Int): Next {
+        if (outcome is Outcome.Response && (outcome.code == Rc.OK || outcome.code == Rc.SESSION_ALREADY_OPEN)) return Next.Done
+        var reset = false
+        if (outcome is Outcome.Response && outcome.code == Rc.INVALID_TRANSACTION_ID) {
+            if (tries < 10) return Next.Retry(sessionId + 1, false)
+            if (tries < 11) return Next.Retry(1, true)
+        } else if (outcome is Outcome.NoAnswer) {
+            reset = tries < 3
+        }
+        return if (tries < 3) Next.Retry(sessionId, reset) else Next.GiveUp
+    }
 }
 
 class PtpEvent(val code: Int, val transactionId: Int, val params: IntArray)
@@ -164,7 +226,8 @@ interface UsbPipe : Closeable {
 
     /**
      * One bulk-in transfer of at most [len] bytes (a multiple of [maxPacketSize]). It ends early at a short or
-     * zero-length packet. Returns the bytes read (0 for a zero-length packet), or -1 on timeout or error.
+     * zero-length packet. Returns the bytes read (0 for a zero-length packet), -1 on timeout, or
+     * [PtpUsb.TRANSFER_ERROR] when the transfer failed at once (a stall or another USB error).
      */
     fun bulkIn(b: ByteArray, off: Int, len: Int, timeoutMs: Int): Int
 
@@ -179,4 +242,10 @@ interface UsbPipe : Closeable {
 
     /** Class request Device Reset (0x66): the camera drops any half-done transaction and its session. */
     fun deviceReset(): Boolean
+
+    /** Standard request CLEAR_FEATURE(ENDPOINT_HALT) on the bulk-in endpoint, after a stalled read. */
+    fun clearHaltIn(): Boolean = false
+
+    /** One line about the device and its endpoints, for error reports. */
+    fun describe(): String = "bulk packet size $maxPacketSize, interrupt packet size $interruptPacketSize"
 }

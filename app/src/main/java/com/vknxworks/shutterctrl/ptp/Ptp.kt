@@ -47,12 +47,36 @@ object Op {
 
 object Rc {
     const val OK = 0x2001
+    const val GENERAL_ERROR = 0x2002
+    const val SESSION_NOT_OPEN = 0x2003
+    const val INVALID_TRANSACTION_ID = 0x2004
+    const val OPERATION_NOT_SUPPORTED = 0x2005
     const val DEVICE_BUSY = 0x2019
     const val SESSION_ALREADY_OPEN = 0x201E
     /** Canon "not ready yet" (seen in the Canon app's GetViewFinderData loop). */
     const val CANON_NOT_READY = 0xA102
 
     fun name(code: Int): String = "0x%04X".format(code)
+
+    /** The code with its PTP standard name where ShutterCtrl knows it, for error reports. */
+    fun describe(code: Int): String {
+        val n = when (code) {
+            OK -> "OK"
+            GENERAL_ERROR -> "GeneralError"
+            SESSION_NOT_OPEN -> "SessionNotOpen"
+            INVALID_TRANSACTION_ID -> "InvalidTransactionID"
+            OPERATION_NOT_SUPPORTED -> "OperationNotSupported"
+            0x2006 -> "ParameterNotSupported"
+            0x200F -> "AccessDenied"
+            DEVICE_BUSY -> "DeviceBusy"
+            0x201D -> "InvalidParameter"
+            SESSION_ALREADY_OPEN -> "SessionAlreadyOpen"
+            0x201F -> "TransactionCancelled"
+            CANON_NOT_READY -> "Canon not ready"
+            else -> null
+        }
+        return if (n == null) name(code) else "${name(code)} $n"
+    }
 }
 
 /** Canon EOS device properties (all seen in the Canon app's CPtpCamera setters). */
@@ -110,3 +134,26 @@ class UsbDetachedException : PtpException("The USB cable was disconnected")
 
 /** The camera's USB interface couldn't be opened (no permission, or another app holds it). */
 class UsbOpenException(message: String) : PtpException(message)
+
+/** The steps of connecting, in order, so a failure can say which one went wrong. */
+enum class SetupStep {
+    /** Opening the USB device and claiming its PTP interface (Android's USB host API). */
+    OPEN_USB,
+    /** Get Device Status and reading what an earlier session left on the camera's bulk-in endpoint. */
+    USB_START,
+    /** The PTP/IP handshake (Wi-Fi only). */
+    CONNECT_IP,
+    OPEN_SESSION,
+    GET_DEVICE_INFO,
+    REMOTE_MODE,
+    EVENT_MODE,
+    /** The first Canon GetEvent (0x9116), which also brings the camera's current settings. */
+    FIRST_EVENT_POLL,
+}
+
+/** Connecting failed at [step]; [code] is the camera's PTP response code, or 0 when there was none. */
+class SetupException(val step: SetupStep, message: String, code: Int = 0, cause: Throwable? = null) : PtpException(message, code) {
+    init {
+        if (cause != null) initCause(cause)
+    }
+}

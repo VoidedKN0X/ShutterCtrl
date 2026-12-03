@@ -216,11 +216,14 @@ class PtpUsbTest {
         assertArrayEquals(cam.objects[2], download(client, 2))
     }
 
-    @Test fun busyCameraIsResetAtStart() {
+    @Test fun busyCameraIsNotResetAtStart() {
+        // libgphoto2: an EOS R50 recovers from an interrupted session by itself unless it gets a class reset.
         val cam = camera()
         cam.status = Rc.DEVICE_BUSY
-        PtpUsbClient(cam).start()
-        assertEquals(1, cam.resets)
+        val client = PtpUsbClient(cam)
+        client.start()
+        assertEquals(0, cam.resets)
+        assertTrue(client.setupLog.any { it.contains("0x2019") })
     }
 
     // ---------- Detach ----------
@@ -272,6 +275,141 @@ class PtpUsbTest {
         client.start()
         cam.unplug()
         assertTrue(closed.await(5, TimeUnit.SECONDS))
+        assertFalse(client.isOpen)
+    }
+
+    // ---------- Connecting: libgphoto2's start sequence ----------
+
+    @Test fun startRulesFollowLibgphoto2() {
+        val ok = UsbStart.Outcome.Response(Rc.OK)
+        val none = UsbStart.Outcome.NoAnswer
+        assertEquals(UsbStart.Next.Done, UsbStart.next(ok, 1, 1))
+        assertEquals(UsbStart.Next.Done, UsbStart.next(UsbStart.Outcome.Response(Rc.SESSION_ALREADY_OPEN), 1, 1))
+        // No answer: class reset, then again; three tries in all.
+        assertEquals(UsbStart.Next.Retry(1, true), UsbStart.next(none, 1, 1))
+        assertEquals(UsbStart.Next.Retry(1, true), UsbStart.next(none, 2, 1))
+        assertEquals(UsbStart.Next.GiveUp, UsbStart.next(none, 3, 1))
+        // Another code: again without a reset; three tries in all.
+        val err = UsbStart.Outcome.Response(Rc.GENERAL_ERROR)
+        assertEquals(UsbStart.Next.Retry(1, false), UsbStart.next(err, 1, 1))
+        assertEquals(UsbStart.Next.GiveUp, UsbStart.next(err, 3, 1))
+        // InvalidTransactionID: the next session id up to 10 tries, then session 1 after a reset, then give up.
+        val badTid = UsbStart.Outcome.Response(Rc.INVALID_TRANSACTION_ID)
+        assertEquals(UsbStart.Next.Retry(2, false), UsbStart.next(badTid, 1, 1))
+        assertEquals(UsbStart.Next.Retry(10, false), UsbStart.next(badTid, 9, 9))
+        assertEquals(UsbStart.Next.Retry(1, true), UsbStart.next(badTid, 10, 10))
+        assertEquals(UsbStart.Next.GiveUp, UsbStart.next(badTid, 11, 1))
+    }
+
+    @Test fun wholeResponseRecognised() {
+        val resp = PtpUsb.container(PtpUsb.TYPE_RESPONSE, Rc.OK, 3)
+        assertTrue(PtpUsb.isWholeResponse(resp, resp.size))
+        assertFalse(PtpUsb.isWholeResponse(resp, resp.size - 1))
+        val data = PtpUsb.dataHeader(Op.GET_OBJECT, 3, 0)
+        assertFalse(PtpUsb.isWholeResponse(data, data.size))
+        assertFalse(PtpUsb.isWholeResponse(ByteArray(4), 4))
+    }
+
+    @Test fun leftOverDataIsReadBeforeOpenSession() {
+        val cam = camera()
+        // An earlier app was interrupted in the middle of a download: its data and response are still waiting.
+        cam.leftOver(PtpUsb.dataHeader(Op.GET_OBJECT, 0, 600) + pattern(600))
+        cam.leftOver(PtpUsb.container(PtpUsb.TYPE_RESPONSE, Rc.OK, 0))
+        val client = PtpUsbClient(cam)
+        client.start()
+        assertTrue(client.setupLog.toString(), client.setupLog.any { it.contains("624 bytes") })
+        assertEquals(Rc.OK, client.openSession(1).code)
+        val di = client.transact(Op.GET_DEVICE_INFO)
+        assertEquals(Rc.OK, di.code)
+        assertEquals("Canon EOS R6", DeviceInfo.parse(di.data!!).model)
+        // OpenSession with transaction id 0, then the session counts from 1 (libgphoto2's order).
+        assertEquals(listOf(Op.OPEN_SESSION to 0, Op.GET_DEVICE_INFO to 1), cam.commands.map { it.first to it.second })
+        assertEquals(0, cam.resets)
+    }
+
+    @Test fun unansweredOpenSessionIsResetAndTriedAgain() {
+        val cam = camera()
+        cam.ignoreOpenSessions = 1
+        val client = PtpUsbClient(cam)
+        client.start()
+        assertEquals(Rc.OK, client.openSession(1).code)
+        assertEquals(1, cam.resets)
+        assertEquals(listOf(Op.OPEN_SESSION to 0, Op.OPEN_SESSION to 0), cam.commands.map { it.first to it.second })
+        assertTrue(client.isOpen)
+        assertEquals(Rc.OK, client.transact(Op.GET_DEVICE_INFO).code)
+    }
+
+    @Test fun openSessionGivesUpAfterThreeTriesWithoutAnswer() {
+        val cam = camera()
+        cam.ignoreOpenSessions = 10
+        val client = PtpUsbClient(cam)
+        client.start()
+        try {
+            client.openSession(1)
+            fail("expected no answer")
+        } catch (e: PtpException) {
+            assertTrue(e.message!!.contains("no answer"))
+        }
+        assertEquals(3, cam.commands.size)
+        assertEquals(2, cam.resets)
+        assertEquals(3, client.setupLog.count { it.startsWith("OpenSession(1)") })
+    }
+
+    @Test fun invalidTransactionIdTriesTheNextSessionId() {
+        val cam = camera()
+        cam.openSessionCode = { sid -> if (sid < 3) Rc.INVALID_TRANSACTION_ID else Rc.OK }
+        val client = PtpUsbClient(cam)
+        client.start()
+        assertEquals(Rc.OK, client.openSession(1).code)
+        assertEquals(listOf(1, 2, 3), cam.commands.map { it.third[0] })
+        assertEquals(0, cam.resets)
+    }
+
+    @Test fun otherErrorCodeIsReturnedAfterThreeTries() {
+        val cam = camera()
+        cam.openSessionCode = { Rc.GENERAL_ERROR }
+        val client = PtpUsbClient(cam)
+        client.start()
+        assertEquals(Rc.GENERAL_ERROR, client.openSession(1).code)
+        assertEquals(3, cam.commands.size)
+        assertEquals(0, cam.resets)
+    }
+
+    @Test fun usbErrorOnBulkInClearsTheHaltAndReadsAgain() {
+        val cam = camera()
+        val client = PtpUsbClient(cam)
+        client.start()
+        client.openSession(1)
+        cam.inErrors = 1
+        assertEquals(Rc.OK, client.transact(Op.GET_DEVICE_INFO).code)
+        assertEquals(1, cam.clearHalts)
+        assertEquals(PtpUsbClient.CHUNK, cam.inLens.last())
+    }
+
+    @Test fun repeatedUsbErrorsUseSmallerTransfers() {
+        val cam = camera()
+        cam.objects[5] = pattern(100_000)
+        val client = PtpUsbClient(cam)
+        client.start()
+        client.openSession(1)
+        cam.inErrors = 2
+        assertArrayEquals(cam.objects[5], download(client, 5))
+        assertEquals(1, cam.clearHalts)
+        assertEquals(PtpUsb.SMALL_TRANSFER, cam.inLens.last())
+    }
+
+    @Test fun threeUsbErrorsInARowEndTheConnectionWithDetails() {
+        val cam = camera()
+        val client = PtpUsbClient(cam)
+        client.start()
+        client.openSession(1)
+        cam.inErrors = 3
+        try {
+            client.transact(Op.GET_DEVICE_INFO)
+            fail("expected a USB error")
+        } catch (e: PtpException) {
+            assertTrue(e.message!!, e.message!!.contains("0x1001") && e.message!!.contains("USB error"))
+        }
         assertFalse(client.isOpen)
     }
 }

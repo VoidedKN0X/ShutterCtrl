@@ -29,6 +29,19 @@ class FakeUsbCamera(
     var resets = 0
     var status = Rc.OK
 
+    /** OpenSession commands the camera leaves unanswered (a camera that is still waking up). */
+    var ignoreOpenSessions = 0
+    /** The response code to OpenSession, by session id (OK when null). */
+    var openSessionCode: ((Int) -> Int)? = null
+    /** The next bulk-in calls that fail with a USB error ([PtpUsb.TRANSFER_ERROR]). */
+    var inErrors = 0
+    var clearHalts = 0
+    /** Lengths asked for by every bulk-in call. */
+    val inLens = ArrayList<Int>()
+
+    /** Something an earlier, interrupted session left on bulk-in. */
+    fun leftOver(container: ByteArray) = queue(container)
+
     @Volatile private var attached = true
     @Volatile private var closed = false
     override val isAttached: Boolean get() = attached && !closed
@@ -72,6 +85,9 @@ class FakeUsbCamera(
         val tid = h.transactionId
         when (h.code) {
             Op.GET_DEVICE_INFO -> { sendData(h.code, tid, deviceInfo); respond(Rc.OK, tid) }
+            Op.OPEN_SESSION -> {
+                if (ignoreOpenSessions > 0) ignoreOpenSessions-- else respond(openSessionCode?.invoke(params[0]) ?: Rc.OK, tid)
+            }
             Op.GET_OBJECT -> {
                 val o = objects[params[0]]
                 if (o == null) respond(0x2009, tid) else { sendData(h.code, tid, o); respond(Rc.OK, tid) }
@@ -126,7 +142,15 @@ class FakeUsbCamera(
     override fun bulkIn(b: ByteArray, off: Int, len: Int, timeoutMs: Int): Int {
         if (!isAttached) return -1
         if (len % maxPacketSize != 0) throw AssertionError("bulk-in length $len isn't a whole number of packets")
-        if (packets.isEmpty()) return -1
+        inLens += len
+        if (inErrors > 0) {
+            inErrors--
+            return PtpUsb.TRANSFER_ERROR
+        }
+        if (packets.isEmpty()) {
+            if (timeoutMs >= 100) Thread.sleep(1)
+            return -1
+        }
         var got = 0
         while (got < len && packets.isNotEmpty()) {
             val p = packets.poll()
@@ -161,6 +185,11 @@ class FakeUsbCamera(
         status = Rc.OK
         packets.clear()
         return true
+    }
+
+    override fun clearHaltIn(): Boolean {
+        clearHalts++
+        return isAttached
     }
 
     override fun close() {

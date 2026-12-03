@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cable
@@ -52,8 +53,10 @@ import com.vknxworks.shutterctrl.net.LocalAddress
 import com.vknxworks.shutterctrl.net.Ssdp
 import com.vknxworks.shutterctrl.ptp.ExposureValues
 import com.vknxworks.shutterctrl.ptp.Prop
+import com.vknxworks.shutterctrl.ptp.SetupStep
 import com.vknxworks.shutterctrl.ui.common.hasPermission
 import com.vknxworks.shutterctrl.ui.components.CtrlButton
+import com.vknxworks.shutterctrl.ui.components.CtrlCard
 import com.vknxworks.shutterctrl.ui.components.CtrlHeroCard
 import com.vknxworks.shutterctrl.ui.components.CtrlProgressBar
 import com.vknxworks.shutterctrl.ui.components.Group
@@ -69,6 +72,7 @@ import com.vknxworks.shutterctrl.ui.nav.LocalNavigator
 import com.vknxworks.shutterctrl.ui.theme.CtrlColors
 import com.vknxworks.shutterctrl.ui.theme.CtrlType
 import com.vknxworks.shutterctrl.ui.theme.Gutter
+import com.vknxworks.shutterctrl.ui.theme.JetBrainsMono
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -145,8 +149,14 @@ private fun ConnectPanel(link: Link) {
             Link.Reason.USB_DETACHED -> stringResource(R.string.fail_usb_detached)
             Link.Reason.USB_DENIED -> stringResource(R.string.fail_usb_denied)
             Link.Reason.USB_OPEN -> stringResource(R.string.fail_usb_open)
+            Link.Reason.USB_SETUP -> stringResource(R.string.fail_usb_setup, stringResource(setupStepLabel(link.step)))
         }
         WarningCard(text, Icons.Outlined.ErrorOutline, Modifier.padding(horizontal = Gutter, vertical = 6.dp))
+        // A cable pulled during a session has no report; a "disconnected" while connecting does (the camera may
+        // have dropped off the bus by itself), so it gets the report and tips too.
+        if (link.usb && link.reason != Link.Reason.USB_DENIED && (link.report.isNotBlank() || link.reason != Link.Reason.USB_DETACHED)) {
+            UsbFailureHelp(link.report)
+        }
     }
 
     if (link !is Link.Connecting) {
@@ -345,5 +355,48 @@ private fun IntervalGroup() {
                 )
             }
         }
+    }
+}
+
+private fun setupStepLabel(step: SetupStep?): Int = when (step) {
+    SetupStep.OPEN_USB -> R.string.usb_step_open_usb
+    SetupStep.USB_START -> R.string.usb_step_usb_start
+    SetupStep.CONNECT_IP -> R.string.usb_step_connect_ip
+    SetupStep.OPEN_SESSION -> R.string.usb_step_open_session
+    SetupStep.GET_DEVICE_INFO -> R.string.usb_step_get_device_info
+    SetupStep.REMOTE_MODE -> R.string.usb_step_remote_mode
+    SetupStep.EVENT_MODE -> R.string.usb_step_event_mode
+    SetupStep.FIRST_EVENT_POLL -> R.string.usb_step_first_event_poll
+    null -> R.string.usb_step_unknown
+}
+
+/** After a failed USB connection: the technical report (selectable, with a Copy button) and USB tips. */
+@Composable
+private fun UsbFailureHelp(report: String) {
+    val context = LocalContext.current
+    if (report.isNotBlank()) {
+        CtrlCard(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp)) {
+            Text(stringResource(R.string.usb_report_title), style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text)
+            Spacer(Modifier.size(4.dp))
+            Text(stringResource(R.string.usb_report_hint), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Text)
+            Spacer(Modifier.size(8.dp))
+            SelectionContainer {
+                Text(report, style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono), color = CtrlColors.Text)
+            }
+            Spacer(Modifier.size(8.dp))
+            CtrlButton(
+                stringResource(R.string.usb_report_copy),
+                onClick = {
+                    val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("ShutterCtrl USB report", report))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+    CtrlCard(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp)) {
+        Text(stringResource(R.string.usb_tips_title), style = MaterialTheme.typography.titleMedium, color = CtrlColors.Text)
+        Spacer(Modifier.size(4.dp))
+        Text(stringResource(R.string.usb_tips_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text)
     }
 }
