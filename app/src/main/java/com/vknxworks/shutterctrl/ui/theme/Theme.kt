@@ -198,11 +198,8 @@ private val LightScheme get() = schemeFor(CtrlPalettes.Light)
 
 val SystemSans: FontFamily = FontFamily.Default
 
-val JetBrainsMono = FontFamily(
-    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
-    Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-)
+/** The phone's own monospace font: only for code-like text (addresses, rules, IDs). No fonts are bundled. */
+val JetBrainsMono: FontFamily = FontFamily.Monospace
 
 private fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
     fontFamily = SystemSans,

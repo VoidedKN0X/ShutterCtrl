@@ -386,4 +386,6 @@
     <string name="pulse_wallpaper_subtitle">Utiliser la couleur de votre fond d\'écran comme couleur d\'accent au lieu de celle de l\'app</string>
     <string name="island_reduce_transparency">Réduire la transparence</string>
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
+    <!-- Easter eggs -->
+    <string name="egg_counter_full">Photo 9999 ! 🎉 Le compteur de fichiers repart à zéro</string>
 </resources>

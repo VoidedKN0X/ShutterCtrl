@@ -413,4 +413,6 @@
     <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
     <string name="island_reduce_transparency">Minder transparantie</string>
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
+    <!-- Easter eggs -->
+    <string name="egg_counter_full">Foto 9999! 🎉 De bestandsteller begint opnieuw</string>
 </resources>

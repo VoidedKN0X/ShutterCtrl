@@ -1,4 +1,6 @@
 package com.vknxworks.shutterctrl.ui.camera
+import com.vknxworks.shutterctrl.ui.theme.EggKind
+import com.vknxworks.shutterctrl.ui.theme.rememberEgg
 
 import android.Manifest
 import android.os.Build
@@ -83,6 +85,14 @@ import kotlinx.coroutines.withContext
 fun CameraScreen() {
     val c = LocalContext.current.container
     val link by c.session.link.collectAsStateWithLifecycle()
+    // Easter egg: the shot that fills the camera's file counter (…9999) gets a party.
+    val counterEgg = rememberEgg()
+    val counterFull = stringResource(R.string.egg_counter_full)
+    LaunchedEffect(Unit) {
+        c.session.newObjects.collect { o ->
+            if (Regex("""\D9999\.[A-Za-z0-9]+$""").containsMatchIn("_" + o.fileName)) counterEgg.fire(counterFull, EggKind.Gold)
+        }
+    }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabTitle(stringResource(R.string.tab_camera))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).bottomClearance()) {
