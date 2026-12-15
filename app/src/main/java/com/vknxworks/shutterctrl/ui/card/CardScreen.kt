@@ -187,7 +187,7 @@ fun CardScreen() {
                 LazyVerticalGrid(
                     GridCells.Adaptive(108.dp),
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = Gutter, end = Gutter, top = 8.dp, bottom = 120.dp),
+                    contentPadding = PaddingValues(start = Gutter, end = Gutter, top = 8.dp, bottom = 104.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
