@@ -1,4 +1,6 @@
 package com.vknxworks.shutterctrl.ui.components
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.vknxworks.shutterctrl.ui.theme.islandToggle
 import com.vknxworks.shutterctrl.ui.theme.islandTrack
 import com.vknxworks.shutterctrl.ui.theme.islandBar
@@ -468,7 +470,9 @@ fun CtrlBottomBar(
     val haptics = LocalHapticFeedback.current
     val shape = CtrlShapes.Card
     // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
-    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+    // The 20 dp gutters come from where the bar is placed (AppRoot), not again here: at large text they're room for
+    // the selected tab's label.
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
             Modifier
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
@@ -485,7 +489,9 @@ fun CtrlBottomBar(
                 val bg by animateColorAsState(if (selected) PulseColors.TabFill else Color.Transparent, label = "tab-bg")
                 val fg by animateColorAsState(if (selected) PulseColors.TabInk else CtrlColors.Muted, label = "tab-fg")
                 Row(
-                    Modifier
+                    // The selected tab's label gives way first (big fonts, display size, long translations): the
+                    // other tabs keep their 48 dp and are never squeezed out of the bar.
+                    (if (selected) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
                         .clip(RoundedCornerShape(percent = 50))
                         .background(bg)
@@ -504,9 +510,15 @@ fun CtrlBottomBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(if (selected) item.selectedIcon else item.icon, null, Modifier.size(20.dp), tint = fg)
-                    if (selected) {
+                    // The label only when it fits whole (a cut-off "Vi…" helps nobody); the tab keeps its name for
+                    // TalkBack either way.
+                    var labelFits by remember(item.label) { mutableStateOf(true) }
+                    if (selected && labelFits) {
                         Spacer(Modifier.width(8.dp))
-                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+                        Text(
+                            item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                        )
                     }
                 }
             }
