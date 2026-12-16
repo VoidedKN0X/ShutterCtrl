@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl.ui.lock
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.shutterctrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.app.KeyguardManager
@@ -728,7 +729,7 @@ private fun PinPadScreen(
                                     container = CtrlColors.Accent,
                                     border = null,
                                     description = null,
-                                ) { Text(confirmLabel.uppercase(), style = CtrlType.LabelStrong, color = CtrlColors.OnAccent, maxLines = 1) }
+                                ) { Text(confirmLabel.uppercase(), style = CtrlType.LabelStrong, color = CtrlColors.OnAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.LabelStrong.fontSize * 0.6f, maxFontSize = CtrlType.LabelStrong.fontSize, stepSize = 1.sp)) }
                                 onBiometric != null -> PadKey(
                                     enabled = true,
                                     onClick = onBiometric,

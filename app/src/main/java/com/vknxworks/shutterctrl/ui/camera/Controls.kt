@@ -18,7 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.shutterctrl.R
 import com.vknxworks.shutterctrl.container
@@ -99,7 +101,7 @@ private fun SettingTiles(settingsList: List<Setting>, modifier: Modifier) {
                     if (v == null) "--" else s.format(v),
                     style = MaterialTheme.typography.titleMedium,
                     color = if (choices.isEmpty()) CtrlColors.Muted else CtrlColors.Text,
-                    maxLines = 1,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.titleMedium.fontSize * 0.6f, maxFontSize = MaterialTheme.typography.titleMedium.fontSize, stepSize = 1.sp),
                 )
             }
         }
