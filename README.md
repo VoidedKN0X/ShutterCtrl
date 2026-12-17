@@ -12,6 +12,15 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 > **Tested on: none yet.** ShutterCtrl 0.1 was written without a Canon camera at hand. The protocol code follows what Canon Camera Connect itself sends (see [Protocol](#protocol)), has unit tests, and was run against a simulated camera (connect, card, thumbnails, downloads, shutter, exposure, live view, intervalometer), but it hasn't talked to a real camera yet. The firmware transfer has only been unit-tested. **USB (new in 0.2) is untested on a real camera too:** the USB framing and a whole session (set-up, a download over many packets, events, a pulled cable) were run against a simulated camera in unit tests, and the connect screen was checked on a phone with no camera plugged in. If you try it, please [report](https://github.com/VoidedKN0X/ShutterCtrl/issues/new/choose) your camera model and what worked.
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-camera.png" width="200" alt="Camera">
+<img src=".github/assets/screenshots/2-live-view.png" width="200" alt="Live view">
+<img src=".github/assets/screenshots/3-card.png" width="200" alt="Card">
+<img src=".github/assets/screenshots/4-photo.png" width="200" alt="Photo">
+</p>
+
 ## Features
 
 - **Connect over Wi-Fi:** on the camera's own Wi-Fi (no internet) or on your home Wi-Fi. Search the network (SSDP/UPnP), use the camera's access point address, or type its IP address
