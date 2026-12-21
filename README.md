@@ -162,18 +162,6 @@ Each Canon code was checked in Canon Camera Connect's own PTP library (`libEDSDK
 
 **Automatic updates:** on your phone, tap the Obtainium button above. Install [Obtainium](https://github.com/ImranR98/Obtainium) first; the button adds ShutterCtrl and installs every new release for you. If the button doesn't open the app, add `https://github.com/VoidedKN0X/ShutterCtrl` in Obtainium by hand.
 
-## Getting started
-
-1. **On the camera,** turn on Wi-Fi and start a connection for remote control from a computer (EOS Utility) or a smartphone. Menus differ by model.
-2. **On the phone,** join the camera's own Wi-Fi network in Android's Wi-Fi settings (choose to stay connected when Android says it has no internet), or put the camera on your home Wi-Fi.
-3. **In ShutterCtrl,** tap **Search this Wi-Fi**, **Use this Wi-Fi's access point**, or type the camera's IP address and tap **Connect**. The first time, accept ShutterCtrl on the camera's screen.
-
-**With a cable instead:** turn the camera's Wi-Fi off, plug it into the phone and tap it under **Connect over USB** (see [USB](#usb)).
-
-- **Camera tab:** battery, Av/Tv/ISO/exposure, Focus and Shoot, self-timer, live view, the intervalometer, firmware and Disconnect.
-- **Card tab:** the camera's pictures. Tap one to download it or open it in LumenCtrl.
-- **Settings** (profile picture): self-timer, keep the screen on during live view, reset the pairing identity, and privacy.
-
 ## Is it safe to install?
 
 - **Open source.** All of ShutterCtrl's code is in this repo, under the GPL-3.0 licence. Anyone can read it.
@@ -213,6 +201,18 @@ ShutterCtrl doesn't ask for "Wi-Fi state" or "change network connectivity": it d
 
 See [Privacy](#privacy) for what happens to your data.
 
+## Getting started
+
+1. **On the camera,** turn on Wi-Fi and start a connection for remote control from a computer (EOS Utility) or a smartphone. Menus differ by model.
+2. **On the phone,** join the camera's own Wi-Fi network in Android's Wi-Fi settings (choose to stay connected when Android says it has no internet), or put the camera on your home Wi-Fi.
+3. **In ShutterCtrl,** tap **Search this Wi-Fi**, **Use this Wi-Fi's access point**, or type the camera's IP address and tap **Connect**. The first time, accept ShutterCtrl on the camera's screen.
+
+**With a cable instead:** turn the camera's Wi-Fi off, plug it into the phone and tap it under **Connect over USB** (see [USB](#usb)).
+
+- **Camera tab:** battery, Av/Tv/ISO/exposure, Focus and Shoot, self-timer, live view, the intervalometer, firmware and Disconnect.
+- **Card tab:** the camera's pictures. Tap one to download it or open it in LumenCtrl.
+- **Settings** (profile picture): self-timer, keep the screen on during live view, reset the pairing identity, and privacy.
+
 ## App lock
 
 Turn the app lock on under **Settings > Privacy and security > App lock**. It's off until you turn it on.
@@ -240,6 +240,10 @@ Turn the app lock on under **Settings > Privacy and security > App lock**. It's 
 - Firmware files are read from where you pick them and sent to the camera; ShutterCtrl doesn't copy them.
 - Settings (including the last camera address and the pairing identity) are in ShutterCtrl's private storage, not encrypted. Android backups don't include them, and ShutterCtrl is left out of Android's cloud backup and its phone-to-phone transfer.
 - The Support, Report a bug, Source code and Licence links on the You page open in your browser, only when you tap them.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/ShutterCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## How ShutterCtrl is made
 
