@@ -1,4 +1,5 @@
 package com.vknxworks.shutterctrl.ui.camera
+import com.vknxworks.shutterctrl.ui.common.rememberOnScreen
 import com.vknxworks.shutterctrl.ui.nav.ScrollToTopOnReselect
 import com.vknxworks.shutterctrl.ui.nav.CameraRoute
 import com.vknxworks.shutterctrl.ui.theme.EggKind
@@ -335,7 +336,8 @@ private fun IntervalGroup() {
     Group(stringResource(R.string.group_interval), footer = stringResource(R.string.interval_footer)) {
         if (state.active) {
             var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-            LaunchedEffect(Unit) { while (true) { now = SystemClock.elapsedRealtime(); delay(250) } }
+            val onScreen = rememberOnScreen()
+            LaunchedEffect(Unit) { while (true) { onScreen(); now = SystemClock.elapsedRealtime(); delay(250) } }
             val left = ((state.nextAtElapsed - now) / 1000).coerceAtLeast(0)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.interval_progress, state.shots, state.total), style = MaterialTheme.typography.titleMedium)

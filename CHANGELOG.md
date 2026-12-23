@@ -4,6 +4,13 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.4 (2026-12-23)
+
+Checked before this release was published, with test builds on a Samsung Galaxy S9 without a camera connected: updating from 0.13.3 with the app lock on. Not tried: an interval series with a real camera, where the change is.
+
+### Fixed
+- **Interval photos:** the seconds to the next photo are only counted down while the page is on screen. The series itself goes on as before.
+
 ## v0.13.3 (2026-12-23)
 
 Seen on a Galaxy S9 with the code of this version, without a camera: starting after the update from 0.13.2, tapping the Camera tab again to go to the top, and both tabs in four languages, dark, light, large text and landscape. Not tried: anything with a camera connected (so also the JPG label on real photos), turning the phone in the middle of something, and the setting names at the largest text size.
