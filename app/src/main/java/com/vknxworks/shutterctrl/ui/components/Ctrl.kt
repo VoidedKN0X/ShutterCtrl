@@ -472,7 +472,11 @@ fun CtrlBottomBar(
     // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
     // The 20 dp gutters come from where the bar is placed (AppRoot), not again here: at large text they're room for
     // the selected tab's label.
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // What is left for the selected tab's name: the bar's width less its padding, the other tabs and this tab's icon.
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelRoom = constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (12 + (items.size - 1) * 50 + 36 + 20 + 14).dp.roundToPx() }
         Row(
             Modifier
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
@@ -512,12 +516,13 @@ fun CtrlBottomBar(
                     Icon(if (selected) item.selectedIcon else item.icon, null, Modifier.size(20.dp), tint = fg)
                     // The label only when it fits whole (a cut-off "Vi…" helps nobody); the tab keeps its name for
                     // TalkBack either way.
-                    var labelFits by remember(item.label) { mutableStateOf(true) }
+                    // Measured each time, never remembered: a name that didn't fit once (while the bar was still settling) isn't lost.
+                    val labelFits = !selected || measurer.measure(item.label, labelStyle, maxLines = 1, softWrap = false).size.width <= labelRoom
                     if (selected && labelFits) {
                         Spacer(Modifier.width(8.dp))
                         Text(
                             item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                            overflow = TextOverflow.Clip,
                         )
                     }
                 }

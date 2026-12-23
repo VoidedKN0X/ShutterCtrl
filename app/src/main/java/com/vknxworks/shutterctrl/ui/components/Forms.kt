@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -229,9 +231,9 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
 /** Two stat tiles side by side. */
 @Composable
 fun StatRow(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        a(Modifier.weight(1f))
-        b(Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 5.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        a(Modifier.weight(1f).fillMaxHeight())
+        b(Modifier.weight(1f).fillMaxHeight())
     }
 }
 

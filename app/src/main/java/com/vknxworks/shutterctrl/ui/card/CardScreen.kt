@@ -1,5 +1,9 @@
 package com.vknxworks.shutterctrl.ui.card
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.vknxworks.shutterctrl.ui.nav.ScrollToTopOnReselect
+import com.vknxworks.shutterctrl.ui.nav.CardRoute
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
@@ -120,6 +124,8 @@ fun CardScreen() {
     val today = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date()) }
     val shown = remember(card.items, filter, today) { card.items.filter { it.matches(filter, today) } }
 
+    val grid = rememberLazyGridState()
+    ScrollToTopOnReselect(CardRoute, grid)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabTitle(stringResource(R.string.tab_card)) {
             if (connected) CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.refresh), { selected = emptySet(); c.session.loadCard() }, enabled = !card.loading)
@@ -187,6 +193,7 @@ fun CardScreen() {
                 LazyVerticalGrid(
                     GridCells.Adaptive(108.dp),
                     Modifier.fillMaxSize(),
+                    state = grid,
                     contentPadding = PaddingValues(start = Gutter, end = Gutter, top = 8.dp, bottom = 104.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -279,10 +286,11 @@ private fun Tile(info: ObjectInfo, selected: Boolean, onClick: () -> Unit, onLon
         Text(
             info.extension.ifBlank { "?" },
             style = CtrlType.Status,
-            color = CtrlColors.OnAccent,
+            // On a photo of any colour: white on a dark plate; RAW keeps the accent.
+            color = if (info.isRaw) CtrlColors.OnAccent else Color.White,
             modifier = Modifier.align(Alignment.BottomStart).padding(5.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(if (info.isRaw) CtrlColors.Accent else CtrlColors.Accent.copy(alpha = 0.55f))
+                .background(if (info.isRaw) CtrlColors.Accent else Color.Black.copy(alpha = 0.7f))
                 .padding(horizontal = 5.dp, vertical = 1.dp),
         )
         if (selected) {

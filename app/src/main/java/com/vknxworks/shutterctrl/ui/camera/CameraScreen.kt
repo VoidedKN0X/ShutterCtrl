@@ -1,4 +1,6 @@
 package com.vknxworks.shutterctrl.ui.camera
+import com.vknxworks.shutterctrl.ui.nav.ScrollToTopOnReselect
+import com.vknxworks.shutterctrl.ui.nav.CameraRoute
 import com.vknxworks.shutterctrl.ui.theme.EggKind
 import com.vknxworks.shutterctrl.ui.theme.rememberEgg
 
@@ -93,9 +95,11 @@ fun CameraScreen() {
             if (Regex("""\D9999\.[A-Za-z0-9]+$""").containsMatchIn("_" + o.fileName)) counterEgg.fire(counterFull, EggKind.Gold)
         }
     }
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(CameraRoute, scroll)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabTitle(stringResource(R.string.tab_camera))
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).bottomClearance()) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).bottomClearance()) {
             when (val l = link) {
                 is Link.Connected -> ConnectedPanel(l)
                 else -> ConnectPanel(l)
@@ -239,7 +243,7 @@ private fun ConnectPanel(link: Link) {
                 stringResource(R.string.camera_address),
                 host,
                 { host = it.take(45) },
-                placeholder = "192.168.1.2",
+                placeholder = "192.168.0.10",
                 keyboard = androidx.compose.ui.text.input.KeyboardType.Uri,
             )
             val valid = LocalAddress.parse(host) != null

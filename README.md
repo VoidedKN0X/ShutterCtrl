@@ -45,11 +45,12 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Geotag downloads** (off until you turn it on): downloaded JPEG photos get the phone's position at the time they were taken, from a short location log kept on the phone while ShutterCtrl is open
 - **Firmware transfer:** send a `.FIR` file you downloaded from Canon's website yourself, with safety checks (see [Firmware updates](#firmware-updates))
 - **Settings export and import:** save your shooting, live view and download settings to a file and use them again later or on another phone. No pairing identity, Bluetooth camera, geotagging, app lock or privacy settings are in it
+- **Tap a tab again** to go back to the top of its page
 - **App lock** with its own PIN and optional fingerprint unlock, and **Hide in screenshots** / **Hide in recent apps** (all off until you turn them on)
-- **English and Dutch:** ShutterCtrl follows your phone's language (Dutch when your phone is set to Dutch, English otherwise); there's no language setting in the app
+- **English, Dutch, German and French:** ShutterCtrl follows your phone's language
 - **Ctrl / Pulse look**, shared by every Ctrl app: dark and light, high contrast, one accent colour per app (or your wallpaper's), your phone's own font and JetBrains Mono
 
-### Not in 0.2
+### Not included
 
 - **GPS tagging of RAW files:** Android can't write positions into CR2/CR3 files, so only JPEG photos are geotagged, and only for time ShutterCtrl was open.
 - **Waking the camera and switching its Wi-Fi on over Bluetooth:** not included. No public source or open-source project confirms the commands, and ShutterCtrl never sends guessed ones. Turn on the camera's Wi-Fi from the camera's menu, or use a USB cable, for live view and the card. The Bluetooth remote (Focus and Shoot) is included.
@@ -156,7 +157,7 @@ Each Canon code was checked in Canon Camera Connect's own PTP library (`libEDSDK
 
 ## Install
 
-1. Open the [latest release](https://github.com/VoidedKN0X/ShutterCtrl/releases/latest) on your phone, scroll down to **Assets** and tap the file that ends in `.apk` (for example `ShutterCtrl-v0.2.0.apk`). The "Source code" zip and tar.gz files are not the app; you don't need them.
+1. Open the [latest release](https://github.com/VoidedKN0X/ShutterCtrl/releases/latest) on your phone, scroll down to **Assets** and tap the file that ends in `.apk` (for example `ShutterCtrl-v0.14.0.apk`). The "Source code" zip and tar.gz files are not the app; you don't need them.
 2. Open it on your phone. Android may ask you to allow installing apps from your browser or file manager.
 3. Updates install over the old version. Your settings are kept.
 

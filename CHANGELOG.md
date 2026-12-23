@@ -4,6 +4,26 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.3 (2026-12-23)
+
+Seen on a Galaxy S9 with the code of this version, without a camera: starting after the update from 0.13.2, tapping the Camera tab again to go to the top, and both tabs in four languages, dark, light, large text and landscape. Not tried: anything with a camera connected (so also the JPG label on real photos), turning the phone in the middle of something, and the setting names at the largest text size.
+
+### Added
+- **Tap the tab you're on to go back to the top** of its page (the side rail in landscape does the same).
+
+### Fixed
+- **Largest text sizes:** the names of settings are no longer cut after two lines.
+- **The JPG label on photos** in the Card tab is readable on any photo now: white on a dark plate.
+- **Turning the phone** no longer starts the page you were on again.
+- **The selected tab's name** in the bottom bar could stay hidden after it hadn't fit once; it now shows whenever there is room.
+- **Side rail (landscape, tablets):** tab names keep a margin and end in an ellipsis instead of touching the edge.
+- **Settings rows:** a switch's icon has the same tile as the rows around it, and rows that only tell you something show their whole text.
+- Text fields ask the keyboard not to learn from what you type.
+
+### Behind the scenes
+- Releases are now signed with APK Signature Scheme v3 as well as v2 (same key: installs as an update). Every release build is checked for unexpected permissions, libraries with known vulnerabilities and logging, and the unit tests run before a release is built.
+- README: the four languages, and what isn't included, are up to date.
+
 ## v0.13.2 (2026-12-15)
 
 Checked on a phone with a debug build before this release was published: Back, the bottom bar, landscape, large text and Dutch. The settings switch change is checked in code only.

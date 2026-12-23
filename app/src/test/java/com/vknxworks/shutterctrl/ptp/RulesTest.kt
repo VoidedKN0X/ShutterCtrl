@@ -15,16 +15,16 @@ import java.net.InetAddress
 
 class RulesTest {
     @Test fun localAddresses() {
-        listOf("10.0.0.1", "172.16.5.4", "172.31.255.255", "192.168.1.2", "169.254.10.1", "fe80::1", "fd12::3").forEach {
+        listOf("10.0.0.1", "172.16.5.4", "172.31.255.255", "192.168.0.2", "169.254.10.1", "fe80::1", "fd12::3").forEach {
             assertTrue(it, LocalAddress.isAllowed(InetAddress.getByName(it)))
         }
         listOf("8.8.8.8", "172.32.0.1", "172.15.0.1", "192.169.0.1", "1.1.1.1", "2001:4860::8888", "127.0.0.1").forEach {
             assertFalse(it, LocalAddress.isAllowed(InetAddress.getByName(it)))
         }
-        assertNotNull(LocalAddress.parse(" 192.168.1.2 "))
+        assertNotNull(LocalAddress.parse(" 192.168.0.2 "))
         assertNull(LocalAddress.parse("8.8.8.8"))
         assertNull(LocalAddress.parse("camera.local"))
-        assertNull(LocalAddress.parse("192.168.1.300"))
+        assertNull(LocalAddress.parse("192.168.0.300"))
         assertNull(LocalAddress.parse(""))
     }
 
@@ -78,8 +78,8 @@ class RulesTest {
         val msg = String(Ssdp.mSearch("ssdp:all"))
         assertTrue(msg.startsWith("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\n"))
         assertTrue(msg.endsWith("ST: ssdp:all\r\n\r\n"))
-        val h = Ssdp.parseResponse("HTTP/1.1 200 OK\r\nLOCATION: http://192.168.1.2:49152/upnp/CameraDevDesc.xml\r\nServer: Camera OS/1.0 UPnP/1.0 Canon Device Discovery/1.0\r\n\r\n")
-        assertEquals("http://192.168.1.2:49152/upnp/CameraDevDesc.xml", h?.get("location"))
+        val h = Ssdp.parseResponse("HTTP/1.1 200 OK\r\nLOCATION: http://192.168.0.2:49152/upnp/CameraDevDesc.xml\r\nServer: Camera OS/1.0 UPnP/1.0 Canon Device Discovery/1.0\r\n\r\n")
+        assertEquals("http://192.168.0.2:49152/upnp/CameraDevDesc.xml", h?.get("location"))
         assertNull(Ssdp.parseResponse("HTTP/1.1 404 Not Found\r\n\r\n"))
         val d = Ssdp.parseDescription("<root><device><friendlyName>EOS R6 &amp; me</friendlyName><manufacturer>Canon</manufacturer><modelName>Canon EOS R6</modelName></device></root>")
         assertEquals("EOS R6 & me", d.friendlyName)
