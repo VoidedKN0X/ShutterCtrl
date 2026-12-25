@@ -87,5 +87,23 @@ fun arrival(got: Long, size: Long, announced: Long): Arrival {
 
 /** Throws when the camera has another file under [info]'s number by now: another card, or another camera. */
 fun PtpTransport.mustStillHave(info: ObjectInfo) {
-    if (objectInfo(info.handle).key != info.key) throw PtpException("${info.fileName} isn't on this card")
+    if (objectInfo(info.handle).key != info.key) throw NotOnCardException(info.fileName)
 }
+
+/**
+ * [info] as the camera lists it now, for a download. A file that was still being written when the camera reported it, such
+ * as a video, has grown since: the same name and time under the same number, and more bytes. Anything else is refused as in
+ * [mustStillHave], and deleting stays with that one.
+ */
+fun PtpTransport.asItIsNow(info: ObjectInfo): ObjectInfo {
+    val now = objectInfo(info.handle)
+    val grown = now.fileName == info.fileName && info.captureDate.isNotBlank() && now.captureDate == info.captureDate && now.size > info.size
+    if (now.key != info.key && !grown) throw NotOnCardException(info.fileName)
+    return now
+}
+
+/** The camera has another file under this number by now. */
+class NotOnCardException(val fileName: String) : PtpException("$fileName isn't on this card")
+
+/** Fewer bytes came than the file has. */
+class CutShortException(val fileName: String, bytes: Long) : PtpException("$fileName ended after $bytes bytes")

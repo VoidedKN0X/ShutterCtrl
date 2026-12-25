@@ -8,7 +8,7 @@ import java.io.InputStream
 
 /** The number of a photo on one card can be another photo on the next card. */
 class SamePhotoTest {
-    private class Camera(var size: Int, var name: String, var code: Int = Rc.OK) : PtpTransport {
+    private class Camera(var size: Int, var name: String, var code: Int = Rc.OK, var date: String = "") : PtpTransport {
         val asked = ArrayList<Int>()
         override var onEvent: ((Int, IntArray) -> Unit)? = null
         override var onClosed: ((Throwable?) -> Unit)? = null
@@ -16,7 +16,8 @@ class SamePhotoTest {
         override val isOpen = true
         override fun transactTo(op: Int, params: IntArray, dataOut: ByteArray?, sink: (ByteArray, Int, Int) -> Unit, progress: ((Long, Long) -> Unit)?): PtpResult {
             asked += op
-            val d = ObjectInfo.forSend(0x00010001, size.toLong(), name)
+            val end = PtpStrings.encode("")
+            val d = ObjectInfo.forSend(0x00010001, size.toLong(), name).let { it.copyOf(it.size - 3 * end.size) + PtpStrings.encode(date) + end + end }
             if (code == Rc.OK) sink(d, 0, d.size)
             return PtpResult(code, IntArray(0), null)
         }
@@ -37,6 +38,18 @@ class SamePhotoTest {
         c.name = "IMG_0001.JPG"; c.code = 0x2009
         assertNotNull(refused(c, seen))
         assertEquals(setOf(Op.GET_OBJECT_INFO), c.asked.toSet())
+    }
+
+    @Test fun aVideoThatGrewIsDownloadedButNeverDeleted() {
+        val seen = Camera(1000, "MVI_0001.MP4", date = "20260102T030405").objectInfo(7)
+        fun now(size: Int, date: String = seen.captureDate, name: String = seen.fileName) = Camera(size, name, date = date)
+        assertEquals(5000L, now(5000).asItIsNow(seen).size)
+        assertNotNull(runCatching { now(5000).mustStillHave(seen) }.exceptionOrNull())
+        assertEquals(1000L, now(1000).asItIsNow(seen).size)
+        for (other in listOf(now(999), now(5000, "20260102T030406"), now(5000, name = "MVI_0002.MP4")))
+            assertNotNull(runCatching { other.asItIsNow(seen) }.exceptionOrNull())
+        // Without a time there is nothing to tell a grown file from another one.
+        assertNotNull(runCatching { now(5000, "").asItIsNow(seen.copy(captureDate = "")) }.exceptionOrNull())
     }
 
     @Test fun theSamePhotoUnderAnotherNumberIsStillThatPhoto() {

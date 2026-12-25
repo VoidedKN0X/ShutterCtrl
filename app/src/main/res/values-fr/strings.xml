@@ -407,4 +407,16 @@
     <string name="downloaded_unchecked">Enregistré, mais l\'appareil n\'indique pas la taille de ce fichier. Vérifiez qu\'il est complet avant de le supprimer de la carte.</string>
     <string name="not_deleted_title">Pas supprimés</string>
     <string name="not_deleted_body">L\'appareil a refusé, n\'a pas répondu ou a maintenant une autre photo à cet endroit. Ces fichiers sont peut-être encore sur la carte :</string>
+    <string name="not_on_card">%1$s n\'est plus sur cette carte, ou a été modifié. Rechargez la carte dans l\'onglet Carte.</string>
+    <string name="cut_short">L\'appareil photo a cessé d\'envoyer %1$s en cours de route. Rien n\'a été enregistré. Réessayez ; si cela n\'aide pas, rechargez la carte.</string>
+    <string name="settings_file_unreadable">Impossible pour le moment : vos réglages ne peuvent pas être lus. Rouvrez l\'app pour réessayer ou recommencer.</string>
+    <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
+    <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés.</string>
+    <string name="settings_unreadable_try_again">Réessayer</string>
+    <string name="settings_unreadable_start_over">Recommencer</string>
+    <string name="settings_unreadable_still">Les réglages ne peuvent toujours pas être lus.</string>
+    <string name="settings_unreadable_sure">Recommencer avec les réglages par défaut ?</string>
+    <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
+    <string name="settings_unreadable_back">Retour</string>
+    <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
 </resources>

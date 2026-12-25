@@ -45,11 +45,11 @@ class LocationLogger(private val context: Context) {
     val approximateOnly: Boolean
         get() = !context.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) && context.hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
 
-    /** The setting changed. Turning it off forgets every position. */
+    /** The setting changed. Turning it off forgets every position; null is not chosen (yet), which only logs nothing. */
     @Synchronized
-    fun setEnabled(on: Boolean) {
-        enabled = on
-        if (!on) {
+    fun setEnabled(on: Boolean?) {
+        enabled = on == true
+        if (on == false) {
             stop()
             generation++
             track.clear()

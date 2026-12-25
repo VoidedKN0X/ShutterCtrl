@@ -58,6 +58,8 @@
     <string name="lock_pin_too_easy">Trop facile à deviner. Choisissez un code moins évident.</string>
     <string name="lock_pin_mismatch">Les codes ne correspondent pas. Recommencez.</string>
     <string name="lock_save_failed">Impossible d\'enregistrer le code. Réessayez.</string>
+    <string name="lock_off_failed">Le verrouillage n\'a pas pu être désactivé et reste actif. Réessayez.</string>
+    <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de ShutterCtrl dans les paramètres Android.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Suivant</string>
     <string name="lock_done">Terminé</string>

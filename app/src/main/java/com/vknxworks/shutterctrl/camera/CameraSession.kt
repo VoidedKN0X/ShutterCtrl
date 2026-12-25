@@ -6,6 +6,9 @@ import android.util.LruCache
 import com.vknxworks.shutterctrl.net.CameraNetwork
 import com.vknxworks.shutterctrl.net.LocalAddress
 import com.vknxworks.shutterctrl.ptp.Arrival
+import com.vknxworks.shutterctrl.ptp.CutShortException
+import com.vknxworks.shutterctrl.ptp.asItIsNow
+import com.vknxworks.shutterctrl.ptp.objectInfo
 import com.vknxworks.shutterctrl.ptp.BracketPlan
 import com.vknxworks.shutterctrl.ptp.arrival
 import com.vknxworks.shutterctrl.ptp.CanonData
@@ -548,9 +551,11 @@ class CameraSession(
      * file and an earlier download of the same file stopped part-way, it continues where that one stopped;
      * if this one stops part-way too, what arrived is kept (hidden) for the next try.
      */
-    suspend fun download(info: ObjectInfo, progress: (Float) -> Unit): Saved = withContext(Dispatchers.IO) {
+    suspend fun download(asked: ObjectInfo, progress: (Float) -> Unit): Saved = withContext(Dispatchers.IO) {
         val i = this@CameraSession.info ?: throw PtpException("Not connected")
-        call { it.mustStillHave(info) }
+        val info = call { it.asItIsNow(asked) }
+        // Written further since it was listed: the card's list gets its real size, so it's known as downloaded there too.
+        if (info.key != asked.key) _card.update { st -> st.copy(items = st.items.map { if (it.key == asked.key) info else it }) }
         val total = info.size
         val partial = when {
             total in 1 until 0xFFFFFFFFL && i.supports(Op.GET_PARTIAL_OBJECT) -> Op.GET_PARTIAL_OBJECT
@@ -589,13 +594,15 @@ class CameraSession(
                 }
                 if (r.code != Rc.OK) throw PtpException("Download failed: ${Rc.name(r.code)}", r.code)
                 when (arrival(arrived, total, announced)) {
-                    Arrival.SHORT -> throw PtpException("It ended after $arrived bytes")
+                    Arrival.SHORT -> throw CutShortException(info.fileName, arrived)
                     Arrival.UNKNOWN -> whole = false
                     Arrival.WHOLE -> Unit
                 }
             }
+            // Still being written: what came is kept, but it isn't the whole file.
+            if (runCatching { call { it.objectInfo(info.handle) } }.getOrNull()?.let { it.key != info.key } == true) whole = false
             saver.finish(pending) { uri -> geotag(uri, info.mime) }
-            Saved(pending.uri, whole)
+            Saved(pending.uri, whole, info)
         } catch (e: Throwable) {
             if (partial != 0 && offset > 0 && offset < total && e !is kotlinx.coroutines.CancellationException) {
                 // Keep what arrived (still hidden from the library) so the next try continues from here.

@@ -1,5 +1,8 @@
 package com.vknxworks.shutterctrl.camera
 
+import com.vknxworks.shutterctrl.ptp.NotOnCardException
+import com.vknxworks.shutterctrl.ptp.CutShortException
+import com.vknxworks.shutterctrl.R
 import android.content.Context
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
@@ -26,8 +29,11 @@ enum class AutoDownload { OFF, JPEG, RAW, ALL;
     }
 }
 
-/** A finished download; [whole] is false when the camera doesn't say how big the file is, so it can't be checked. */
-class Saved(val uri: Uri, val whole: Boolean)
+/**
+ * A finished download of [info], as the camera listed it when it started. [whole] is false when the camera doesn't say how
+ * big the file is, so it can't be checked, or when it was still writing it.
+ */
+class Saved(val uri: Uri, val whole: Boolean, val info: ObjectInfo)
 
 /**
  * The download queue: one file at a time, in the order asked. Used by the Card tab (one file, or a batch) and by
@@ -65,7 +71,7 @@ class Downloads(private val context: Context, private val session: CameraSession
                 val h = job.info.key
                 val result = runCatching { session.download(job.info) { f -> scope.launch { if (progress.containsKey(h)) progress[h] = f } } }
                 progress.remove(h)
-                result.onSuccess { if (it.whole) done[h] = it.uri; runDone++ }.onFailure { runFailed++; lastError = it.message.orEmpty() }
+                result.onSuccess { if (it.whole) done[it.info.key] = it.uri; runDone++ }.onFailure { runFailed++; lastError = said(it) }
                 job.onDone?.invoke(result)
                 if (progress.isEmpty()) {
                     // The queue is empty: the next file starts a new run.
@@ -73,6 +79,13 @@ class Downloads(private val context: Context, private val session: CameraSession
                 }
             }
         }
+    }
+
+    /** What went wrong, for the user. */
+    fun said(e: Throwable): String = when (e) {
+        is NotOnCardException -> context.getString(R.string.not_on_card, e.fileName)
+        is CutShortException -> context.getString(R.string.cut_short, e.fileName)
+        else -> e.message.orEmpty()
     }
 
     /** Queues [info] unless it's already downloaded or queued. [onDone] is called when it finishes or fails. */

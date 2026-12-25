@@ -407,4 +407,16 @@
     <string name="downloaded_unchecked">Saved, but the camera doesn\'t say how big this file is. Check that it\'s complete before you delete it from the card.</string>
     <string name="not_deleted_title">Not deleted</string>
     <string name="not_deleted_body">The camera refused, didn\'t answer, or has another photo in that place now. These may still be on the card:</string>
+    <string name="not_on_card">%1$s isn\'t on this card any more, or it was changed. Load the card again on the Card tab.</string>
+    <string name="cut_short">The camera stopped sending %1$s part-way. It wasn\'t saved. Try again; if that doesn\'t help, load the card again.</string>
+    <string name="settings_file_unreadable">Not possible now: your settings can\'t be read. Open the app again to try again or start over.</string>
+    <string name="settings_unreadable">Your settings can\'t be read</string>
+    <string name="settings_unreadable_body">The file with your settings is damaged or empty. Nothing was changed. Until it can be read, the standard settings count, with everything that hides or protects something turned on, and changes to settings aren\'t saved.</string>
+    <string name="settings_unreadable_try_again">Try again</string>
+    <string name="settings_unreadable_start_over">Start over</string>
+    <string name="settings_unreadable_still">The settings still can\'t be read.</string>
+    <string name="settings_unreadable_sure">Start over with the standard settings?</string>
+    <string name="settings_unreadable_sure_body">Your own settings have to be made again. Options such as \"Hide in screenshots\" will be off. The damaged file is kept.</string>
+    <string name="settings_unreadable_back">Back</string>
+    <string name="settings_unreadable_failed">That didn\'t work.</string>
 </resources>

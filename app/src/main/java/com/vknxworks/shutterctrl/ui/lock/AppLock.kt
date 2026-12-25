@@ -621,11 +621,12 @@ private fun PinLockScreen() {
                     val a = activity
                     if (!AppLock.screenLockSet(context)) {
                         // No screen lock on the phone to confirm with: reset as before.
-                        scope.launch { c.forgetEverything() }
+                        scope.launch { if (!c.forgetEverything()) message = context.getString(R.string.lock_erase_failed) }
                     } else if (a != null && !a.isFinishing && !a.isDestroyed) {
                         // Only the phone's owner may reset it: confirm with the phone's own screen lock first.
                         AppLock.screenLockAuthenticate(a, onCancel = {}) { error ->
-                            if (error == null) scope.launch { c.forgetEverything() } else message = error
+                            if (error != null) message = error
+                            else scope.launch { if (!c.forgetEverything()) message = context.getString(R.string.lock_erase_failed) }
                         }
                     }
                 }) { Text(stringResource(R.string.lock_forgot_confirm), color = CtrlColors.Error) }
@@ -702,7 +703,7 @@ private fun PinSetupScreen(
     fun finish(newPin: String) {
         busy = true
         scope.launch {
-            runCatching { onDone(newPin) }.onFailure { busy = false; wrong(context.getString(R.string.lock_save_failed)) }
+            runCatching { onDone(newPin) }.onFailure { busy = false; wrong(context.getString(if (verifyOnly) R.string.lock_off_failed else R.string.lock_save_failed)) }
         }
     }
 

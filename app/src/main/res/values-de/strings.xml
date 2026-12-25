@@ -407,4 +407,16 @@
     <string name="downloaded_unchecked">Gespeichert, aber die Kamera nennt die Größe dieser Datei nicht. Prüfe, ob sie vollständig ist, bevor du sie von der Karte löschst.</string>
     <string name="not_deleted_title">Nicht gelöscht</string>
     <string name="not_deleted_body">Die Kamera hat abgelehnt, nicht geantwortet oder hat dort jetzt ein anderes Foto. Diese können noch auf der Karte sein:</string>
+    <string name="not_on_card">%1$s ist nicht mehr auf dieser Karte oder wurde geändert. Lade die Karte im Tab „Karte“ neu.</string>
+    <string name="cut_short">Die Kamera hat %1$s nicht vollständig gesendet. Es wurde nicht gespeichert. Versuch es noch einmal; hilft das nicht, lade die Karte neu.</string>
+    <string name="settings_file_unreadable">Geht gerade nicht: Deine Einstellungen können nicht gelesen werden. Öffne die App erneut, um es noch einmal zu versuchen oder neu zu beginnen.</string>
+    <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>
+    <string name="settings_unreadable_body">Die Datei mit deinen Einstellungen ist beschädigt oder leer. Es wurde nichts geändert. Solange sie nicht gelesen werden kann, gelten die Standardeinstellungen, wobei alles eingeschaltet ist, was etwas verbirgt oder schützt, und Änderungen an Einstellungen werden nicht gespeichert.</string>
+    <string name="settings_unreadable_try_again">Erneut versuchen</string>
+    <string name="settings_unreadable_start_over">Neu beginnen</string>
+    <string name="settings_unreadable_still">Die Einstellungen können immer noch nicht gelesen werden.</string>
+    <string name="settings_unreadable_sure">Mit den Standardeinstellungen neu beginnen?</string>
+    <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
+    <string name="settings_unreadable_back">Zurück</string>
+    <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
 </resources>

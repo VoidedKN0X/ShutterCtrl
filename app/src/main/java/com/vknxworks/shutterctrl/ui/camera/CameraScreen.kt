@@ -1,4 +1,7 @@
 package com.vknxworks.shutterctrl.ui.camera
+import android.widget.Toast
+import com.vknxworks.shutterctrl.data.settings.SettingsUnreadableException
+import java.io.IOException
 import com.vknxworks.shutterctrl.ui.common.rememberOnScreen
 import com.vknxworks.shutterctrl.ui.nav.ScrollToTopOnReselect
 import com.vknxworks.shutterctrl.ui.nav.CameraRoute
@@ -125,7 +128,13 @@ private fun ConnectPanel(link: Link) {
 
     fun connect(text: String) {
         scope.launch {
-            val guid = c.settings.guid()
+            // Can't be read: the message about the settings says so.
+            val guid = try {
+                c.settings.guid()
+            } catch (e: IOException) {
+                if (e !is SettingsUnreadableException) Toast.makeText(context, R.string.settings_unreadable_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             c.settings.update { it.copy(lastHost = text.trim()) }
             c.session.connect(text.trim(), guid, context.getString(R.string.app_name))
         }

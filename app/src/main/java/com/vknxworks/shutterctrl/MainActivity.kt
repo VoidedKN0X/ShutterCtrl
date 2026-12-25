@@ -1,5 +1,7 @@
 package com.vknxworks.shutterctrl
 
+import com.vknxworks.shutterctrl.ui.components.SettingsNotice
+import com.vknxworks.shutterctrl.ui.lock.AppLock
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
@@ -24,7 +26,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { CtrlWindow(this) { AppRoot() } }
+        setContent {
+            CtrlWindow(this) {
+                AppRoot()
+                if (AppLock.request == null) SettingsNotice(container.settings.safe)
+            }
+        }
     }
 
     /**

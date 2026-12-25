@@ -5,8 +5,6 @@ import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -15,20 +13,18 @@ import com.vknxworks.shutterctrl.camera.AutoDownload
 import com.vknxworks.shutterctrl.ptp.Bracketing
 import com.vknxworks.shutterctrl.ptp.FocusStack
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
+import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
 
-val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "shutterctrl")
+private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "shutterctrl")
 
 /** How long ShutterCtrl can be in the background before the app lock asks again (-1: only after a restart). */
 enum class LockTimeout(@StringRes val label: Int, val millis: Long) {
@@ -101,22 +97,31 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val bleName = stringPreferencesKey("ble_name")
     }
 
-    private val prefs: Flow<Preferences> = context.appDataStore.data.catch { e ->
-        if (e is IOException) emit(emptyPreferences()) else throw e
+    /** The settings file. While it can't be read, no place is logged and nothing is downloaded by itself. */
+    val safe = SafePrefs(context.appDataStore, File(context.filesDir, "datastore/shutterctrl.preferences_pb")) {
+        it[K.hideScreenshots] = true
+        it[K.hideRecents] = true
+        it[K.geotag] = false
+        it[K.autoDownload] = AutoDownload.OFF.name
     }
+
+    private val prefs: Flow<Preferences> = safe.dataOrCautious
 
     val settings: StateFlow<AppSettings> = prefs
         .map { it.toSettings() }
-        .stateIn(scope, SharingStarted.Eagerly, AppSettings())
+        .stateIn(scope, SharingStarted.Eagerly, safe.cautious.toSettings())
 
     /**
      * Geotagging as it was really saved, for deleting the location log when it's turned off. [settings] says "off" until
-     * the saved ones are read, and when they can't be: every start of the app would delete the log.
+     * the saved ones are read, and when they can't be: every start of the app would delete the log. Null when nothing was
+     * chosen, as after "Start over" with settings that can't be read: that isn't turning it off.
      */
-    val geotag: Flow<Boolean> = context.appDataStore.data
-        .map { it[K.geotag] ?: false }
-        .retryWhen { e, n -> (e is IOException).also { if (it) delay(1000L * (n + 1).coerceAtMost(30)) } }
+    val geotag: Flow<Boolean?> = safe.data
+        .map { it[K.geotag] }
         .distinctUntilChanged()
+
+    /** The user's own settings, once they were read; null while they can't be. For whatever leaves the app, such as a settings file. */
+    suspend fun known(): AppSettings? = prefs.first().takeIf { it !== safe.cautious }?.toSettings()
 
     private fun Preferences.toSettings() = AppSettings(
         lastHost = this[K.lastHost].orEmpty(),
@@ -143,10 +148,10 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         bleName = this[K.bleName].orEmpty(),
     )
 
-    /** Saves a change. If the phone's storage fails, the change is dropped instead of closing the app. */
-    suspend fun update(transform: (AppSettings) -> AppSettings) {
+    /** Saves a change. False when that isn't possible: then nothing changed. */
+    suspend fun update(transform: (AppSettings) -> AppSettings): Boolean {
         try {
-            context.appDataStore.edit { p ->
+            safe.edit { p ->
                 val s = transform(p.toSettings())
                 p[K.lastHost] = s.lastHost
                 if (s.guid.isNotEmpty()) p[K.guid] = s.guid else p.remove(K.guid)
@@ -157,7 +162,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                 p[K.lockTimeout] = s.lockTimeout.name
                 p[K.hideScreenshots] = s.hideScreenshots
                 p[K.hideRecents] = s.hideRecents
-                p[K.geotag] = s.geotag
+                if (s.geotag || p[K.geotag] != null) p[K.geotag] = s.geotag
                 p[K.bracketShots] = s.bracketShots
                 p[K.bracketStepThirds] = s.bracketStepThirds
                 p[K.stackShots] = s.stackShots
@@ -171,18 +176,20 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                 p[K.bleAddress] = s.bleAddress
                 p[K.bleName] = s.bleName
             }
-        } catch (e: IOException) {
-            // Nothing to do: the settings stay as they were.
+            return true
+        } catch (_: IOException) {
+            // The settings stay as they were.
+            return false
         }
     }
 
-    /** This phone's PTP/IP GUID, created on first use. */
+    /**
+     * This phone's PTP/IP GUID, created on first use. Throws an IOException when the settings can't be read: with another
+     * GUID the camera would take this for a phone it doesn't know.
+     */
     suspend fun guid(): ByteArray {
-        var hex = prefs.first().toSettings().guid
-        if (hex.isEmpty()) {
-            hex = newGuid()
-            update { it.copy(guid = hex) }
-        }
+        var hex = ""
+        safe.edit { p -> hex = p.toSettings().guid.ifEmpty { newGuid().also { p[K.guid] = it } } }
         return ByteArray(16) { i -> hex.substring(2 * i, 2 * i + 2).toInt(16).toByte() }
     }
 

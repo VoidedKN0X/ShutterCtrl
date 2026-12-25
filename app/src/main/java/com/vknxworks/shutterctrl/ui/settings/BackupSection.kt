@@ -48,8 +48,13 @@ fun BackupGroup() {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
+            // A file with the standard settings would look as if they were yours.
+            val own = c.settings.known() ?: run {
+                Toast.makeText(context, R.string.settings_file_unreadable, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             val ok = runCatching {
-                val text = SettingsBackups.export(c.settings.settings.value, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
+                val text = SettingsBackups.export(own, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: throw IOException()
                 }
@@ -77,6 +82,10 @@ fun BackupGroup() {
                     } ?: throw IOException()
                 }
                 SettingsBackups.parse(text)
+            }
+            if (c.settings.safe.unreadable.value) {
+                Toast.makeText(context, R.string.settings_file_unreadable, Toast.LENGTH_LONG).show()
+                return@launch
             }
             result.onSuccess { pending = it }.onFailure { e ->
                 val msg = if (e is BackupFormatException && e.newer) R.string.backup_too_new else R.string.backup_not_valid
@@ -121,8 +130,8 @@ fun BackupGroup() {
                 pending = null
                 scope.launch {
                     // Read again at the moment of writing, so nothing changed in between is lost.
-                    c.settings.update { cur -> SettingsBackups.applied(cur, b.settings) }
-                    Toast.makeText(context, R.string.backup_restored, Toast.LENGTH_LONG).show()
+                    val ok = c.settings.update { cur -> SettingsBackups.applied(cur, b.settings) }
+                    Toast.makeText(context, if (ok) R.string.backup_restored else R.string.settings_unreadable_failed, Toast.LENGTH_LONG).show()
                 }
             }
         }

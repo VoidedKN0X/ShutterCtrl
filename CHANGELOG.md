@@ -4,6 +4,19 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.6 (2026-12-25)
+
+Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and made-up positions, without a camera, without internet and without a crash. **Done with taps:** the PIN after the update from 0.13.5 with the app lock on; turning the lock off and on again; "Try again" and "Start over" after damaged settings, which 0.13.5 silently replaced by the standard ones and this version says and keeps; and "Forgot PIN?" to the end, with the settings and the logged places gone and the lock off. **Set up with test commands:** the made-up positions, which stayed with "Geotag downloads" on during the update, while the settings were damaged, after starting over and after a restart; and a damaged lock file, where the PIN still worked. **Only in automatic tests:** that a video may be bigger than in the list, a full storage, a lock that can't be turned off or reset because nothing can be saved, and both lock files damaged. **Only read in the code:** the two messages about the camera, that ShutterCtrl doesn't connect over Wi-Fi while the settings can't be read, and the export of settings. **Not tried:** a real camera, downloading and deleting, your real location, and a real fingerprint.
+
+### Fixed
+- **A video that the camera was still writing can be downloaded.** Its size had changed since the list was made, and ShutterCtrl refused it until you loaded the card again.
+- When a photo isn't on the card any more, or the camera stops sending part-way, ShutterCtrl says so in your language and what you can do.
+- **Settings that can't be read are no longer taken for the standard ones.** ShutterCtrl says so and lets you try again or start over. Until then ShutterCtrl hides itself in screenshots and recent apps, logs no places, downloads nothing by itself, and doesn't connect over Wi-Fi, because the camera would take it for another phone, and nothing is written over the damaged file.
+- **A damaged lock file no longer turns the app lock off.** ShutterCtrl keeps a second copy, and your PIN is checked with that. If both can't be read, the app stays locked.
+- Starting over with the settings leaves the logged places of the last 24 hours alone.
+- Turning the app lock off only counts once that is saved. When it can't be, the lock stays on, your PIN keeps working and ShutterCtrl says so.
+- An exported settings file always holds your own settings, also when Android ended ShutterCtrl while you were choosing where to save it.
+
 ## v0.13.5 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with made-up positions and test builds shrunk like the released ones. **No real camera was used:** the checks on a photo before downloading and deleting, and the comparison of sizes, were only tested on a computer. The S9 has no separate security chip, so lost and busy keys, the fingerprint and the phone's screen lock were stand-ins. Tried: updating from 0.13.4 with the PIN on; the location log during the update, closed by force at each step of the move to the new key; the log with a busy key, a lost key and a key that came back; the lock with a lost key, opened with the fingerprint and by a reset; and turning the phone. Location itself was never allowed in these tests. In 0.13.4 the location log was gone after restarting the app, although nothing was wrong with its key.

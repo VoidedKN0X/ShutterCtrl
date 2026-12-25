@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl
 
+import java.io.IOException
 import android.content.Context
 import com.vknxworks.shutterctrl.ble.BleRemote
 import com.vknxworks.shutterctrl.camera.AutoDownload
@@ -79,14 +80,27 @@ class AppContainer(val context: Context) {
      * "Forgot PIN?": the PIN can't be recovered, so ShutterCtrl disconnects, resets its settings (including
      * this phone's pairing identity) and turns the lock off. Photos you downloaded are in your library and
      * aren't touched.
+     * False when the settings can't be cleared: the lock stays on then.
      */
-    suspend fun forgetEverything() {
+    suspend fun forgetEverything(): Boolean {
         IntervalService.stop(context)
         ble.disconnect()
         session.disconnect()
-        settings.update { AppSettings() }
-        vault.disable()
+        try {
+            settings.safe.wipe()
+        } catch (_: IOException) {
+            return false
+        }
+        // The places it logged go too; no setting says "off" now.
+        geo.setEnabled(false)
+        // The lock last; when that can't be saved it stays on.
+        try {
+            vault.disable()
+        } catch (_: java.io.IOException) {
+            return false
+        }
         AppLock.markUnlocked()
+        return true
     }
 
     fun onLocked() {

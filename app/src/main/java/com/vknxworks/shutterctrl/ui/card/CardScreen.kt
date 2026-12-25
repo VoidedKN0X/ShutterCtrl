@@ -1,5 +1,7 @@
 package com.vknxworks.shutterctrl.ui.card
 
+import com.vknxworks.shutterctrl.ptp.CutShortException
+import com.vknxworks.shutterctrl.ptp.NotOnCardException
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextButton
@@ -349,7 +351,7 @@ private fun FileSheet(info: ObjectInfo, onDelete: () -> Unit, onDismiss: () -> U
             }.onFailure { e ->
                 val left = c.session.resumeFraction(info)
                 val msg = if (left != null) context.getString(R.string.download_interrupted, (left * 100).toInt())
-                else context.getString(R.string.download_failed, e.message.orEmpty())
+                else if (e is NotOnCardException || e is CutShortException) c.downloads.said(e) else context.getString(R.string.download_failed, c.downloads.said(e))
                 Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
             }
         }
