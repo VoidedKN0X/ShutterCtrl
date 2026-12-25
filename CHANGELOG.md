@@ -4,6 +4,14 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.7 (2026-12-26)
+
+Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and a made-up position, with location not allowed, without internet and without a crash: updating from 0.13.6 with the app lock on, where the logged place stayed; turning the lock off and on again; "Forgot PIN?" while something of the logged places couldn't be deleted, where the lock stayed on and ShutterCtrl said so; and "Forgot PIN?" to the end, after which no place and no key was left, and a new place was logged and still readable after a restart. **Done with test commands instead of taps:** turning "Add the phone's location" on and logging the places. **Not tried:** a real position and a camera.
+
+### Fixed
+- **"Forgot PIN?" only turns the lock off when the places logged for your photos are really gone.** They were deleted in the background, and nobody heard when that failed. Now the lock stays on then and ShutterCtrl says that something couldn't be deleted. The question before it also says that these places go.
+- The key they were encrypted with goes too. It stayed on the phone, although it opened nothing any more.
+
 ## v0.13.6 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and made-up positions, without a camera, without internet and without a crash. **Done with taps:** the PIN after the update from 0.13.5 with the app lock on; turning the lock off and on again; "Try again" and "Start over" after damaged settings, which 0.13.5 silently replaced by the standard ones and this version says and keeps; and "Forgot PIN?" to the end, with the settings and the logged places gone and the lock off. **Set up with test commands:** the made-up positions, which stayed with "Geotag downloads" on during the update, while the settings were damaged, after starting over and after a restart; and a damaged lock file, where the PIN still worked. **Only in automatic tests:** that a video may be bigger than in the list, a full storage, a lock that can't be turned off or reset because nothing can be saved, and both lock files damaged. **Only read in the code:** the two messages about the camera, that ShutterCtrl doesn't connect over Wi-Fi while the settings can't be read, and the export of settings. **Not tried:** a real camera, downloading and deleting, your real location, and a real fingerprint.

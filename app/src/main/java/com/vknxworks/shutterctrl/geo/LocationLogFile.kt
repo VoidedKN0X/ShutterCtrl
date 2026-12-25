@@ -80,14 +80,18 @@ class LocationLogFile(private val dir: File, private val keys: DataKeyStore, pri
         return true
     }
 
-    /** Forgets the log (the option was turned off). */
-    fun delete() {
+    /** Forgets the log (the option was turned off). False when something of it is still there. */
+    fun delete(): Boolean {
         waiting = false
         file.delete()
         tmp.delete()
         asides().forEach { it.delete() }
         back = emptyList()
+        return !file.exists() && !tmp.exists() && asides().isEmpty()
     }
+
+    /** "Forgot PIN?": the log goes, and then the key, which encrypts nothing else. False when something is still there. */
+    fun forget(): Boolean = delete() && keys.forget()
 
     companion object {
         const val NAME = "location-log.csv"

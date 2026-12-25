@@ -181,6 +181,23 @@ class DataKeyStore(
         return get(create = true)
     }
 
+    /**
+     * "Forgot PIN?": the files of the data key go too, the ones kept aside included. Only when everything that was
+     * encrypted with it is gone, and nothing that still writes with it is running. The next [get] makes a new key. False
+     * when a file couldn't be deleted; a key that is still there then counts as before.
+     */
+    @Synchronized
+    fun forget(): Boolean {
+        val names = dir.list() ?: return !dir.exists()
+        // The key of today last: cut off halfway, it still opens what it has to.
+        for (n in names.filter { it.startsWith(FILE) }.sortedBy { n -> files.any { it.name == n } }) File(dir, n).delete()
+        cached = null
+        olderKeys = emptyList()
+        state = State.NONE
+        reset()
+        return dir.list().orEmpty().none { it.startsWith(FILE) }
+    }
+
     /** A free name to keep [file] under. */
     private fun aside(file: File): File {
         var time = System.currentTimeMillis()

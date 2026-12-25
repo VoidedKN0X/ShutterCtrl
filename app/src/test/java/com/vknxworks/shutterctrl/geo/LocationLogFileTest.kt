@@ -124,6 +124,38 @@ class LocationLogFileTest {
     }
 
     @Test
+    fun forgettingTakesTheLogAndItsKeyAndANewLogWorksAtOnce() {
+        val dir = tempDir()
+        LocationLogFile(dir, DataKeyStore(dir, FakeWrapper())).write(text)
+        // One set aside, with its key, and a new log beside it.
+        val keys = DataKeyStore(dir, FakeWrapper(secret = 9))
+        val log = LocationLogFile(dir, keys)
+        assertNull(log.read())
+        assertTrue(log.write(text))
+        assertTrue(dir.list()!!.size > 4)
+        assertTrue(log.forget())
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+        // The same run goes on: what is written now opens after a restart.
+        assertTrue(log.write("1700000090000,1.0,1.0,,"))
+        assertEquals("1700000090000,1.0,1.0,,", LocationLogFile(dir, DataKeyStore(dir, FakeWrapper(secret = 9))).read())
+    }
+
+    @Test
+    fun aLogThatCannotBeDeletedKeepsItsKeyAndIsSaid() {
+        val dir = tempDir()
+        val log = LocationLogFile(dir, DataKeyStore(dir, FakeWrapper()))
+        // A folder with something in it can't be deleted as a file.
+        val stuck = File(dir, LocationLogFile.NAME + ".unreadable-1").apply { mkdirs(); File(this, "x").writeText("x") }
+        assertTrue(log.write(text))
+        assertFalse(log.delete())
+        assertFalse(log.forget())
+        assertTrue(File(dir, DataKeyStore.FILE).exists())
+        stuck.deleteRecursively()
+        assertTrue(log.forget())
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
+    @Test
     fun whileThePhoneIsBusyTheLogWaits() {
         val dir = tempDir()
         LocationLogFile(dir, DataKeyStore(dir, FakeWrapper())).write(text)

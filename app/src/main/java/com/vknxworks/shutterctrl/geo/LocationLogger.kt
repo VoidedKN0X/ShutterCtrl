@@ -58,6 +58,20 @@ class LocationLogger(private val context: Context) {
         update()
     }
 
+    /**
+     * "Forgot PIN?": every position goes, and the key they were encrypted with. False when something is still there. After
+     * it nothing is logged until [setEnabled] says so. It waits for what is being written: call it off the main thread.
+     */
+    fun forget(): Boolean {
+        synchronized(this) {
+            enabled = false
+            stop()
+            generation++
+            track.clear()
+        }
+        return runCatching { io.submit<Boolean> { log.forget() }.get() }.getOrDefault(false)
+    }
+
     /** ShutterCtrl came to the screen or left it. */
     @Synchronized
     fun setForeground(fg: Boolean) {

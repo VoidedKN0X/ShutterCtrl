@@ -17,6 +17,7 @@ import com.vknxworks.shutterctrl.usb.UsbCameras
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,19 +81,26 @@ class AppContainer(val context: Context) {
      * "Forgot PIN?": the PIN can't be recovered, so ShutterCtrl disconnects, resets its settings (including
      * this phone's pairing identity) and turns the lock off. Photos you downloaded are in your library and
      * aren't touched.
-     * False when the settings can't be cleared: the lock stays on then.
+     * False when the logged places or the settings can't be cleared: the lock stays on then.
      */
-    suspend fun forgetEverything(): Boolean {
+    suspend fun forgetEverything(): Boolean = withContext(NonCancellable) {
+        val done = erase()
+        // The setting still counts when it couldn't be cleared.
+        if (!done && settings.settings.value.geotag) geo.setEnabled(true)
+        done
+    }
+
+    private suspend fun erase(): Boolean {
         IntervalService.stop(context)
         ble.disconnect()
         session.disconnect()
+        // The places it logged first: whether they are really gone has to be known before the lock goes off.
+        if (!withContext(Dispatchers.IO) { geo.forget() }) return false
         try {
             settings.safe.wipe()
         } catch (_: IOException) {
             return false
         }
-        // The places it logged go too; no setting says "off" now.
-        geo.setEnabled(false)
         // The lock last; when that can't be saved it stays on.
         try {
             vault.disable()

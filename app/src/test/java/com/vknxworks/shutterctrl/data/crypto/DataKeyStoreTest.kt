@@ -238,4 +238,34 @@ class DataKeyStoreTest {
         assertEquals(setOf("data.key"), files().keys)
         assertEquals("its key is cleaned up", setOf(1), hw.dropped)
     }
+
+    @Test fun forgettingLeavesNoFileAndTheNextKeyIsNewAndOnTheDisk() {
+        val k = keys()
+        val first = k.get(create = true)!!
+        hw.dead += 1..hw.made
+        val other = keys()
+        assertNull(other.get(create = false))
+        val second = other.startNew()!!
+        assertEquals(4, dir.list()!!.size)
+        assertTrue(other.forget())
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+        assertNull(other.get(create = false))
+        assertEquals(State.NONE, other.state)
+        assertTrue(other.older().isEmpty())
+        val third = other.get(create = true)!!
+        assertFalse(third.contentEquals(first) || third.contentEquals(second))
+        // Never the forgotten one from memory: it would be on no disk.
+        assertArrayEquals(third, keys().get(create = false))
+    }
+
+    @Test fun aFileThatCannotBeForgottenIsSaidAndAKeyThatIsLeftStillCounts() {
+        val k = keys()
+        val key = k.get(create = true)!!
+        assertTrue(two.delete() && two.mkdirs())
+        File(two, "x").writeText("x")
+        val wrap = one.readBytes()
+        assertFalse(k.forget())
+        one.writeBytes(wrap)
+        assertArrayEquals(key, k.get(create = false))
+    }
 }
