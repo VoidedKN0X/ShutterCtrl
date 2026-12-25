@@ -43,12 +43,16 @@ class Saver(private val context: Context) {
         return Pending(uri, out)
     }
 
-    /** Publishes the finished file; [beforePublish] can still change it (geotagging) while it's hidden. */
+    /**
+     * Publishes the finished file; [beforePublish] can still change it (geotagging) while it's hidden. Throws when it
+     * can't be made visible: Android would delete it after a week, and the original is still on the card.
+     */
     fun finish(p: Pending, beforePublish: ((Uri) -> Unit)? = null) {
         p.out.close()
         p.pfd?.close()
         beforePublish?.let { runCatching { it(p.uri) } }
-        context.contentResolver.update(p.uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        val shown = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+        if (context.contentResolver.update(p.uri, shown, null, null) < 1) throw java.io.IOException("The media library didn't take it")
     }
 
     /**

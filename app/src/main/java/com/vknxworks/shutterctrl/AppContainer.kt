@@ -17,8 +17,6 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -42,7 +40,7 @@ class AppContainer(val context: Context) {
     val session = CameraSession(context, appScope, network, usb, geotag = { uri, mime -> geo.tag(uri, mime) }).also { usb.start() }
 
     /** One download at a time, from the Card tab or by themselves while you shoot (auto-download). */
-    val downloads = Downloads(session, appScope)
+    val downloads = Downloads(context, session, appScope)
 
     /** The camera as a Bluetooth remote (only when you pair or connect it). */
     val ble = BleRemote(context, appScope)
@@ -52,7 +50,7 @@ class AppContainer(val context: Context) {
 
     init {
         AppLock.onLocked = { onLocked() }
-        appScope.launch { settings.settings.map { it.geotag }.distinctUntilChanged().collect { geo.setEnabled(it) } }
+        appScope.launch { settings.geotag.collect { geo.setEnabled(it) } }
         // With auto-download on, new photos are picked up as quickly in the background as in front.
         session.wantsQuickEvents = { settings.settings.value.autoDownload != AutoDownload.OFF }
         // Auto-download: every new photo the camera reports that matches the choice is queued.
@@ -69,6 +67,13 @@ class AppContainer(val context: Context) {
     fun disableLock() {
         vault.disable()
     }
+
+    /**
+     * The key behind the PIN can't be used any more and the fingerprint doesn't open the lock either. Unlike "Forgot
+     * PIN?" everything stays: nothing is encrypted with that key. The old lock stays until [pin] is saved, so cut off
+     * before that, this can be done again.
+     */
+    suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
 
     /**
      * "Forgot PIN?": the PIN can't be recovered, so ShutterCtrl disconnects, resets its settings (including

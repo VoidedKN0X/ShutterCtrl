@@ -379,11 +379,10 @@
     <string name="clear_selection">Keuze wissen</string>
     <string name="delete_from_card">Van de kaart wissen</string>
     <string name="delete_title">Van de kaart wissen?</string>
-    <string name="delete_body_one">%1$s wordt voorgoed van de kaart van de camera gewist. Een kopie die je naar deze telefoon downloadde blijft.</string>
-    <string name="delete_body_many">%1$d bestanden worden voorgoed van de kaart van de camera gewist. Kopieën die je naar deze telefoon downloadde blijven.</string>
+    <string name="delete_body_one">%1$s wordt voorgoed van de kaart van de camera gewist. De kopie op deze telefoon blijft.</string>
+    <string name="delete_body_many">%1$d bestanden worden voorgoed van de kaart van de camera gewist. Van %2$d daarvan weet ShutterCtrl dat er een volledige kopie op deze telefoon staat.</string>
     <string name="delete_confirm">Wissen</string>
     <string name="deleted">%1$d gewist van de kaart</string>
-    <string name="delete_failed">%1$d konden niet gewist worden (de camera weigerde, of het bestand is beveiligd)</string>
     <string name="download_resume">Download verderzetten (%1$d %%)</string>
     <string name="download_interrupted">Downloaden gestopt op %1$d %%. Tik opnieuw op Downloaden om verder te gaan waar het stopte.</string>
     <string name="backup_title">Instellingenbestand</string>
@@ -415,4 +414,24 @@
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
     <!-- Easter eggs -->
     <string name="egg_counter_full">Foto 9999! 🎉 De bestandsteller begint opnieuw</string>
+    <string name="lock_key_lost">Je pincode is niet fout: deze telefoon kan de beveiligde sleutel erachter niet meer gebruiken. Dat kan gebeuren na een update van de telefoon. Er is niets verwijderd.</string>
+    <string name="lock_key_lost_fingerprint">Ontgrendel met je vingerafdruk en kies daarna opnieuw een pincode. Het mag dezelfde zijn.</string>
+    <string name="lock_key_lost_forgot">Een latere update van de telefoon kan de sleutel terugbrengen. Zonder de sleutel kom je er alleen in met \"Pincode vergeten?\"; daar staat eerst wat er gewist wordt.</string>
+    <string name="lock_key_lost_reset">Je kunt het slot opnieuw instellen en je gegevens houden.</string>
+    <string name="lock_key_still_lost">De sleutel is nog altijd niet bruikbaar.</string>
+    <string name="lock_lost_fingerprint_changed">Er is een vingerafdruk toegevoegd of verwijderd op deze telefoon, dus de vingerafdruk kan de vergrendeling ook niet openen.</string>
+    <string name="lock_lost_fingerprint_failed">Je vingerafdruk kon de vergrendeling niet openen. Er is niets veranderd. Probeer het opnieuw, of herstart eerst de telefoon.</string>
+    <string name="lock_no_answer">De beveiligde opslag van de telefoon antwoordde niet, dus je pincode kon niet worden gecontroleerd. Dit telt niet als een foute poging. Probeer het zo meteen opnieuw. Blijft dit gebeuren, start de telefoon dan opnieuw op.</string>
+    <string name="lock_renew_intro">De vingerafdruk heeft de vergrendeling geopend en er is niets verloren. Kies een pincode van minstens %1$d cijfers; dezelfde als voorheen mag.</string>
+    <string name="lock_renew_intro_reset">Kies een pincode van minstens %1$d cijfers; dezelfde als voorheen mag.</string>
+    <string name="lock_renew_title">Kies je pincode opnieuw</string>
+    <string name="lock_reset_keep">Slot opnieuw instellen, gegevens houden</string>
+    <string name="lock_reset_keep_body">Alles wat ShutterCtrl bewaart, blijft. Alleen ontgrendelen met je vingerafdruk gaat uit (zet het weer aan in Instellingen). Je bevestigt met de schermvergrendeling van je telefoon en kiest daarna een nieuwe pincode.</string>
+    <string name="lock_reset_keep_confirm">Opnieuw instellen</string>
+    <string name="lock_try_again">Opnieuw proberen</string>
+    <string name="lock_try_pin">Toch de pincode invoeren</string>
+    <string name="delete_body_one_not_here">%1$s wordt voorgoed van de kaart van de camera gewist. ShutterCtrl weet niet van een volledige kopie op deze telefoon.</string>
+    <string name="downloaded_unchecked">Bewaard, maar de camera zegt niet hoe groot dit bestand is. Kijk na of het volledig is voor je het van de kaart wist.</string>
+    <string name="not_deleted_title">Niet gewist</string>
+    <string name="not_deleted_body">De camera weigerde, antwoordde niet, of heeft daar nu een andere foto. Deze kunnen nog op de kaart staan:</string>
 </resources>

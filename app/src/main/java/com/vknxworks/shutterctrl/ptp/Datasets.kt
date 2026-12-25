@@ -98,6 +98,12 @@ data class ObjectInfo(
     val captureDate: String,
 ) {
     val isFolder get() = format == Fmt.ASSOCIATION
+
+    /**
+     * The same file on the card, also after connecting again. [handle] is only a number the camera gives it for now:
+     * another card or camera can use the same one for another photo.
+     */
+    val key get() = "$fileName|$size|$captureDate"
     val extension get() = fileName.substringAfterLast('.', "").uppercase()
     val isRaw get() = format == Fmt.CANON_CR2 || format == Fmt.CANON_CR3 || format == Fmt.CANON_CRW || extension in setOf("CR2", "CR3", "CRW")
     val isJpeg get() = format == Fmt.JPEG || extension in setOf("JPG", "JPEG")

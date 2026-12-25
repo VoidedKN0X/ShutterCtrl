@@ -1,8 +1,9 @@
 package com.vknxworks.shutterctrl.geo
 
 import com.vknxworks.shutterctrl.data.crypto.DataKeyStore
-import com.vknxworks.shutterctrl.data.crypto.SealedDataException
 import com.vknxworks.shutterctrl.data.crypto.SealedFile
+import com.vknxworks.shutterctrl.data.crypto.openSealed
+import com.vknxworks.shutterctrl.data.crypto.sealNew
 import java.io.File
 
 /**
@@ -12,63 +13,85 @@ import java.io.File
  *
  * - A sealed log is opened with the data key. An ordinary log left by a version before encryption is read
  *   as it is and then sealed where it lies ([SealedFile.sealInPlace]: checked copy, then one rename).
- * - Without a usable data key the log is read and written as an ordinary file, as before.
- * - The log is a short-lived working file (24 hours of positions), not something to keep: a sealed log that
- *   can't be opened (the key is gone, or the file is damaged) is deleted and a new log starts.
+ * - Without a usable data key nothing is written: positions are never saved unencrypted.
+ * - While the phone's secure storage only doesn't answer, a sealed log stays as it is ([waiting]).
+ * - A sealed log that can't be opened (the key is lost, or the file is damaged) is set aside and a new log starts.
+ *   If it opens within a day its positions come back; after that they are too old to use, and it is deleted.
  */
-class LocationLogFile(dir: File, private val keys: DataKeyStore) {
+class LocationLogFile(private val dir: File, private val keys: DataKeyStore, private val now: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, NAME)
     private val tmp = File(dir, "$NAME.tmp")
 
-    /** The saved log's text, or null when there is none (or it couldn't be opened). */
+    /** Set aside, and opened by the last [read]: they go once their positions are saved in the log. */
+    private var back: List<File> = emptyList()
+
+    /** There is a log that couldn't be opened yet: [read] it before writing over it. */
+    var waiting = false
+        private set
+
+    /** The saved log's text, or null when there is none (or it can't be opened, see [waiting]). */
     fun read(): String? {
+        val own = readLog()
+        val open = asides().mapNotNull { f ->
+            if (now() - f.lastModified() > DAY) f.delete()
+            runCatching { keys.openSealed(f.readBytes()) }.getOrNull()?.let { f to it.decodeToString() }
+        }
+        back = open.map { it.first }
+        return (listOfNotNull(own) + open.map { it.second }).takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    private fun asides() = dir.listFiles().orEmpty().filter { it.name.startsWith(ASIDE) }
+
+    private fun setAside(): Boolean {
+        var time = now()
+        while (File(dir, ASIDE + time).exists()) time++
+        return file.renameTo(File(dir, ASIDE + time))
+    }
+
+    private fun readLog(): String? {
+        waiting = false
         if (!file.exists()) return null
         val bytes = try {
             file.readBytes()
         } catch (e: Exception) {
+            waiting = true
             return null
         }
         if (SealedFile.isSealed(bytes)) {
-            val key = keys.get(create = false)
-            val plain = if (key == null) {
-                null
-            } else {
-                try {
-                    SealedFile.open(key, bytes)
-                } catch (e: SealedDataException) {
-                    null
-                }
-            }
+            val plain = keys.openSealed(bytes)
             if (plain == null) {
-                file.delete()
+                waiting = keys.state == DataKeyStore.State.BUSY || !setAside()
                 return null
             }
             return plain.decodeToString()
         }
-        val key = keys.get(create = true)
-        if (key != null) SealedFile.sealInPlace(key, file, tmp)
+        // From before encryption, or from a version that wrote it without a key.
+        runCatching { keys.sealNew(bytes)?.let { SealedFile.writeAtomic(file, tmp, it) } }
         return bytes.decodeToString()
     }
 
-    /** Saves [text] as the log: sealed when there is a data key, as an ordinary file otherwise. */
-    fun write(text: String) {
-        val plain = text.toByteArray(Charsets.UTF_8)
-        val key = keys.get(create = true)
-        val out = (if (key != null) SealedFile.sealChecked(key, plain) else null) ?: plain
-        tmp.writeBytes(out)
-        if (!tmp.renameTo(file)) {
-            file.writeBytes(out)
-            tmp.delete()
-        }
+    /** Saves [text] (with everything the last [read] gave) as the log, sealed. False: there is no key now, or an earlier log is [waiting]; nothing was written. */
+    fun write(text: String): Boolean {
+        if (waiting) return false
+        val sealed = keys.sealNew(text.toByteArray(Charsets.UTF_8)) ?: return false
+        SealedFile.writeAtomic(file, tmp, sealed)
+        back.forEach { it.delete() }
+        back = emptyList()
+        return true
     }
 
     /** Forgets the log (the option was turned off). */
     fun delete() {
+        waiting = false
         file.delete()
         tmp.delete()
+        asides().forEach { it.delete() }
+        back = emptyList()
     }
 
     companion object {
         const val NAME = "location-log.csv"
+        private const val ASIDE = "$NAME.unreadable-"
+        private const val DAY = 24 * 60 * 60_000L
     }
 }

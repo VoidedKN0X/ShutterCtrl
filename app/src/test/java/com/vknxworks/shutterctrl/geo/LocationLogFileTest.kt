@@ -11,20 +11,24 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** The location log on disk: sealed when there is a data key, ordinary otherwise, and both kinds are read. */
+/** The location log on disk: always sealed, and an ordinary one from before is read. */
 class LocationLogFileTest {
     private val text = "1700000000000,50.9,3.1,12.0,5.0\n1700000030000,50.91,3.11,,"
 
     private fun tempDir(): File = Files.createTempDirectory("shutterctrl-log-test").toFile()
 
     /** Stands in for the Android Keystore: a wrap only its own [secret] can undo. */
-    private class FakeWrapper(var secret: Byte = 7, var broken: Boolean = false) : KeyWrapper {
+    private class FakeWrapper(var secret: Byte = 7, var broken: Boolean = false, var busy: Boolean = false) : KeyWrapper {
+        override fun isBusy(error: Throwable) = error is java.io.IOException
+
         override fun wrap(plain: ByteArray): ByteArray {
+            if (busy) throw java.io.IOException("busy")
             if (broken) throw IllegalStateException("keystore unavailable")
             return byteArrayOf(secret) + plain.map { (it + secret).toByte() }
         }
 
         override fun unwrap(wrapped: ByteArray): ByteArray {
+            if (busy) throw java.io.IOException("busy")
             if (broken) throw IllegalStateException("keystore unavailable")
             if (wrapped[0] != secret) throw IllegalStateException("wrong key")
             return wrapped.drop(1).map { (it - secret).toByte() }.toByteArray()
@@ -58,19 +62,15 @@ class LocationLogFileTest {
     }
 
     @Test
-    fun withoutAKeyTheLogStaysAnOrdinaryFile() {
+    fun withoutAKeyNothingIsWritten() {
         val dir = tempDir()
         val log = LocationLogFile(dir, DataKeyStore(dir, FakeWrapper(broken = true)))
-        log.write(text)
-        val file = File(dir, LocationLogFile.NAME)
-        assertFalse(SealedFile.isSealed(file))
-        assertEquals(text, file.readText())
-        assertEquals(text, log.read())
-        assertFalse(File(dir, DataKeyStore.FILE).exists())
+        assertFalse(log.write(text))
+        assertTrue(dir.list()!!.isEmpty())
     }
 
     @Test
-    fun aSealedLogThatCantBeOpenedIsDroppedAndTheKeyFileIsKept() {
+    fun aSealedLogWhoseKeyIsLostIsSetAsideAndTheKeyFileIsKept() {
         val dir = tempDir()
         LocationLogFile(dir, DataKeyStore(dir, FakeWrapper())).write(text)
         val keyFile = File(dir, DataKeyStore.FILE).readBytes()
@@ -78,11 +78,68 @@ class LocationLogFileTest {
         val log = LocationLogFile(dir, DataKeyStore(dir, FakeWrapper(secret = 9)))
         assertNull(log.read())
         assertFalse(File(dir, LocationLogFile.NAME).exists())
-        assertTrue(keyFile.contentEquals(File(dir, DataKeyStore.FILE).readBytes()))
-        // From then on the log is an ordinary file: the key file is never replaced.
-        log.write(text)
-        assertFalse(SealedFile.isSealed(File(dir, LocationLogFile.NAME)))
+        assertTrue(log.write(text))
+        assertTrue(SealedFile.isSealed(File(dir, LocationLogFile.NAME)))
+        assertTrue(dir.listFiles()!!.any { ".unreadable" in it.name && it.readBytes().contentEquals(keyFile) })
+        assertEquals(text, LocationLogFile(dir, DataKeyStore(dir, FakeWrapper(secret = 9))).read())
+    }
+
+    private fun asides(dir: File) = dir.listFiles()!!.filter { it.name.startsWith(LocationLogFile.NAME + ".unreadable") }
+
+    @Test
+    fun positionsSetAsideComeBackWithinADay() {
+        val dir = tempDir()
+        val phone = FakeWrapper()
+        LocationLogFile(dir, DataKeyStore(dir, phone)).write("1700000000000,50.9,3.1,,")
+        val lost = LocationLogFile(dir, DataKeyStore(dir, FakeWrapper(secret = 9)))
+        assertNull(lost.read())
+        assertTrue(lost.write("1700000090000,1.0,1.0,,"))
+        assertEquals(1, asides(dir).size)
+        // Both keys answer.
+        val both = object : KeyWrapper {
+            override fun wrap(plain: ByteArray) = phone.wrap(plain)
+            override fun unwrap(wrapped: ByteArray) = FakeWrapper(secret = wrapped[0]).unwrap(wrapped)
+        }
+        val log = LocationLogFile(dir, DataKeyStore(dir, both))
+        val all = log.read()!!
+        assertEquals(setOf("1700000000000,50.9,3.1,,", "1700000090000,1.0,1.0,,"), all.lines().toSet())
+        assertEquals("kept until they are saved", 1, asides(dir).size)
+        assertTrue(log.write(all))
+        assertTrue(asides(dir).isEmpty())
+        assertEquals(all, LocationLogFile(dir, DataKeyStore(dir, both)).read())
+    }
+
+    @Test
+    fun positionsSetAsideGoAfterADayAndWhenTheLogIsForgotten() {
+        val dir = tempDir()
+        LocationLogFile(dir, DataKeyStore(dir, FakeWrapper())).write(text)
+        val keys = DataKeyStore(dir, FakeWrapper(secret = 9))
+        LocationLogFile(dir, keys).read()
+        assertEquals(1, asides(dir).size)
+        LocationLogFile(dir, keys, now = { System.currentTimeMillis() + 25 * 60 * 60_000L }).read()
+        assertTrue(asides(dir).isEmpty())
+        File(dir, LocationLogFile.NAME + ".unreadable-1").writeText("x")
+        LocationLogFile(dir, keys).delete()
+        assertTrue(asides(dir).isEmpty())
+    }
+
+    @Test
+    fun whileThePhoneIsBusyTheLogWaits() {
+        val dir = tempDir()
+        LocationLogFile(dir, DataKeyStore(dir, FakeWrapper())).write(text)
+        val file = File(dir, LocationLogFile.NAME)
+        val before = file.readBytes()
+        val phone = FakeWrapper(busy = true)
+        val keys = DataKeyStore(dir, phone)
+        val log = LocationLogFile(dir, keys)
+        assertNull(log.read())
+        assertTrue(log.waiting)
+        assertFalse(log.write("1700000090000,1.0,1.0,,"))
+        assertTrue(before.contentEquals(file.readBytes()))
+        phone.busy = false
+        keys.reset()
         assertEquals(text, log.read())
+        assertTrue(log.write(text))
     }
 
     @Test

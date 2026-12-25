@@ -62,3 +62,30 @@ interface PtpTransport : Closeable {
         const val MAX_IN_MEMORY = 32 * 1024 * 1024
     }
 }
+
+fun PtpTransport.ok(op: Int, params: IntArray = IntArray(0), data: ByteArray? = null): PtpResult {
+    val r = transact(op, params, data)
+    if (r.code != Rc.OK) throw PtpException("${"0x%04X".format(op)} → ${Rc.name(r.code)}", r.code)
+    return r
+}
+
+fun PtpTransport.objectInfo(handle: Int): ObjectInfo =
+    ObjectInfo.parse(handle, ok(Op.GET_OBJECT_INFO, intArrayOf(handle)).data ?: throw PtpException("No object info"))
+
+/** Whether a whole file arrived. */
+enum class Arrival { WHOLE, SHORT, UNKNOWN }
+
+/**
+ * Compares the [got] bytes with the [size] the camera lists, or else with what it [announced] when it started sending. PTP has
+ * 32 bits for a size, so a file over 4 GB (0xFFFFFFFF) has none, and 0 or less means the camera doesn't say. More bytes than
+ * expected are kept but not trusted either.
+ */
+fun arrival(got: Long, size: Long, announced: Long): Arrival {
+    val expected = size.takeIf { it in 1 until 0xFFFFFFFFL } ?: announced.takeIf { it > 0 && it != 0xFFFFFFFFL } ?: return Arrival.UNKNOWN
+    return if (got == expected) Arrival.WHOLE else if (got < expected) Arrival.SHORT else Arrival.UNKNOWN
+}
+
+/** Throws when the camera has another file under [info]'s number by now: another card, or another camera. */
+fun PtpTransport.mustStillHave(info: ObjectInfo) {
+    if (objectInfo(info.handle).key != info.key) throw PtpException("${info.fileName} isn't on this card")
+}

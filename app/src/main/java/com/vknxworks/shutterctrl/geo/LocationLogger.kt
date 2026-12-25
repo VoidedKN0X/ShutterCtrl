@@ -112,7 +112,14 @@ class LocationLogger(private val context: Context) {
             Fix(loc.time.takeIf { it > 0 } ?: now, loc.latitude, loc.longitude, loc.altitude.takeIf { loc.hasAltitude() }, loc.accuracy.takeIf { loc.hasAccuracy() }),
             now,
         )
-        io.execute { runCatching { if (enabled) log.write(track.encode()) } }
+        io.execute {
+            runCatching {
+                if (!enabled) return@runCatching
+                // The phone's secure storage didn't answer when the log was read: asked again with every position.
+                if (log.waiting) log.read()?.let { saved -> synchronized(this) { if (enabled) track.merge(saved, now) } }
+                log.write(track.encode())
+            }
+        }
     }
 
     /**

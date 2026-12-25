@@ -352,11 +352,10 @@
     <string name="clear_selection">Effacer la sélection</string>
     <string name="delete_from_card">Supprimer de la carte</string>
     <string name="delete_title">Supprimer de la carte ?</string>
-    <string name="delete_body_one">%1$s est supprimé définitivement de la carte de l\'appareil. Une copie téléchargée sur ce téléphone est conservée.</string>
-    <string name="delete_body_many">%1$d fichiers sont supprimés définitivement de la carte de l\'appareil. Les copies téléchargées sur ce téléphone sont conservées.</string>
+    <string name="delete_body_one">%1$s est supprimé définitivement de la carte de l\'appareil. La copie sur ce téléphone est conservée.</string>
+    <string name="delete_body_many">%1$d fichiers sont supprimés définitivement de la carte de l\'appareil. Pour %2$d d\'entre eux, ShutterCtrl connaît une copie complète sur ce téléphone.</string>
     <string name="delete_confirm">Supprimer</string>
     <string name="deleted">%1$d supprimé(s) de la carte</string>
-    <string name="delete_failed">%1$d n\'ont pas pu être supprimés (l\'appareil a refusé ou le fichier est protégé)</string>
     <string name="download_resume">Reprendre le téléchargement (%1$d %%)</string>
     <string name="download_interrupted">Téléchargement arrêté à %1$d %%. Touchez à nouveau Télécharger pour reprendre là où il s\'est arrêté.</string>
 
@@ -388,4 +387,24 @@
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <!-- Easter eggs -->
     <string name="egg_counter_full">Photo 9999 ! 🎉 Le compteur de fichiers repart à zéro</string>
+    <string name="lock_key_lost">Votre code n\'est pas faux : ce téléphone ne peut plus utiliser la clé sécurisée qui se trouve derrière. Cela peut arriver après une mise à jour du téléphone. Rien n\'a été supprimé.</string>
+    <string name="lock_key_lost_fingerprint">Déverrouillez avec votre empreinte, puis choisissez à nouveau un code PIN. Il peut être le même.</string>
+    <string name="lock_key_lost_forgot">Une prochaine mise à jour du téléphone peut faire revenir la clé. Sans elle, il ne reste que \"Code PIN oublié ?\", qui indique d\'abord ce qu\'il efface.</string>
+    <string name="lock_key_lost_reset">Vous pouvez réinitialiser le verrou et garder vos données.</string>
+    <string name="lock_key_still_lost">La clé est toujours inutilisable.</string>
+    <string name="lock_lost_fingerprint_changed">Une empreinte a été ajoutée ou supprimée sur ce téléphone, l\'empreinte ne peut donc pas non plus ouvrir le verrouillage.</string>
+    <string name="lock_lost_fingerprint_failed">Votre empreinte n\'a pas pu ouvrir le verrouillage. Rien n\'a été modifié. Réessayez, ou redémarrez d\'abord le téléphone.</string>
+    <string name="lock_no_answer">Le stockage sécurisé du téléphone n\'a pas répondu, votre code PIN n\'a donc pas pu être vérifié. Cela ne compte pas comme une erreur. Réessayez dans un instant. Si cela se reproduit, redémarrez le téléphone.</string>
+    <string name="lock_renew_intro">L\'empreinte a ouvert le verrouillage et rien n\'est perdu. Choisissez un code PIN d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="lock_renew_intro_reset">Choisissez un code PIN d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="lock_renew_title">Choisissez à nouveau votre code PIN</string>
+    <string name="lock_reset_keep">Réinitialiser le verrou, garder vos données</string>
+    <string name="lock_reset_keep_body">Tout ce que ShutterCtrl garde reste. Seul le déverrouillage par empreinte est désactivé (réactivez-le dans les réglages). Vous confirmez avec le verrouillage d\'écran du téléphone, puis choisissez un nouveau code PIN.</string>
+    <string name="lock_reset_keep_confirm">Réinitialiser</string>
+    <string name="lock_try_again">Réessayer</string>
+    <string name="lock_try_pin">Saisir quand même le code PIN</string>
+    <string name="delete_body_one_not_here">%1$s est supprimé définitivement de la carte de l\'appareil. ShutterCtrl ne connaît pas de copie complète sur ce téléphone.</string>
+    <string name="downloaded_unchecked">Enregistré, mais l\'appareil n\'indique pas la taille de ce fichier. Vérifiez qu\'il est complet avant de le supprimer de la carte.</string>
+    <string name="not_deleted_title">Pas supprimés</string>
+    <string name="not_deleted_body">L\'appareil a refusé, n\'a pas répondu ou a maintenant une autre photo à cet endroit. Ces fichiers sont peut-être encore sur la carte :</string>
 </resources>

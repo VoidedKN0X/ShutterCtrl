@@ -119,13 +119,13 @@ class SealedFileTest {
     }
 
     @Test
-    fun discardSetsTheOldKeyFileAsideAndANewKeyIsMade() {
+    fun startingAgainKeepsTheOldKeyFileAndMakesANewKey() {
         val dir = tempDir()
-        val store = DataKeyStore(dir, FakeWrapper())
-        val first = store.get(create = true)!!
-        store.discard(keep = true)
-        assertFalse(File(dir, DataKeyStore.FILE).exists())
-        assertTrue(File(dir, DataKeyStore.FILE + ".unreadable").exists())
-        assertFalse(first.contentEquals(store.get(create = true)!!))
+        val first = DataKeyStore(dir, FakeWrapper()).get(create = true)!!
+        val store = DataKeyStore(dir, FakeWrapper(secret = 9))
+        val new = store.startNew()!!
+        assertFalse(first.contentEquals(new))
+        assertTrue(dir.list()!!.any { it.startsWith(DataKeyStore.FILE + ".unreadable-") })
+        assertArrayEquals(new, DataKeyStore(dir, FakeWrapper(secret = 9)).get(create = false))
     }
 }

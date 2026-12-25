@@ -352,11 +352,10 @@
     <string name="clear_selection">Clear selection</string>
     <string name="delete_from_card">Delete from the card</string>
     <string name="delete_title">Delete from the card?</string>
-    <string name="delete_body_one">%1$s is deleted from the camera\'s card for good. A copy you downloaded to this phone stays.</string>
-    <string name="delete_body_many">%1$d files are deleted from the camera\'s card for good. Copies you downloaded to this phone stay.</string>
+    <string name="delete_body_one">%1$s is deleted from the camera\'s card for good. The copy on this phone stays.</string>
+    <string name="delete_body_many">%1$d files are deleted from the camera\'s card for good. ShutterCtrl knows of a complete copy on this phone for %2$d of them.</string>
     <string name="delete_confirm">Delete</string>
     <string name="deleted">Deleted %1$d from the card</string>
-    <string name="delete_failed">%1$d couldn\'t be deleted (the camera refused, or the file is protected)</string>
     <string name="download_resume">Continue download (%1$d %%)</string>
     <string name="download_interrupted">Download stopped at %1$d %%. Tap Download again to continue where it stopped.</string>
 
@@ -388,4 +387,24 @@
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <!-- Easter eggs -->
     <string name="egg_counter_full">Shot 9999! 🎉 The file counter starts over now</string>
+    <string name="lock_key_lost">Your PIN isn\'t wrong: this phone can\'t use the secure key behind it any more. That can happen after a phone update. Nothing was deleted.</string>
+    <string name="lock_key_lost_fingerprint">Unlock with your fingerprint, then choose a PIN again. It can be the same one.</string>
+    <string name="lock_key_lost_forgot">A later phone update may bring the key back. Without it, the only way in is \"Forgot PIN?\"; it says first what it erases.</string>
+    <string name="lock_key_lost_reset">You can reset the lock and keep your data.</string>
+    <string name="lock_key_still_lost">The key still can\'t be used.</string>
+    <string name="lock_lost_fingerprint_changed">A fingerprint was added or removed on this phone, so the fingerprint can\'t open the lock either.</string>
+    <string name="lock_lost_fingerprint_failed">Your fingerprint couldn\'t open the lock. Nothing was changed. Try again, or restart the phone first.</string>
+    <string name="lock_no_answer">The phone\'s secure storage didn\'t answer, so your PIN couldn\'t be checked. This doesn\'t count as a wrong try. Try again in a moment. If this keeps happening, restart the phone.</string>
+    <string name="lock_renew_intro">The fingerprint opened the lock and nothing was lost. Choose a PIN of at least %1$d digits; the same one as before is fine.</string>
+    <string name="lock_renew_intro_reset">Choose a PIN of at least %1$d digits; the same one as before is fine.</string>
+    <string name="lock_renew_title">Choose your PIN again</string>
+    <string name="lock_reset_keep">Reset the lock, keep your data</string>
+    <string name="lock_reset_keep_body">Everything ShutterCtrl keeps stays. Only fingerprint unlock goes (turn it on again in Settings). You confirm with your phone\'s screen lock, then choose a new PIN.</string>
+    <string name="lock_reset_keep_confirm">Reset the lock</string>
+    <string name="lock_try_again">Try again</string>
+    <string name="lock_try_pin">Enter the PIN anyway</string>
+    <string name="delete_body_one_not_here">%1$s is deleted from the camera\'s card for good. ShutterCtrl doesn\'t know of a complete copy on this phone.</string>
+    <string name="downloaded_unchecked">Saved, but the camera doesn\'t say how big this file is. Check that it\'s complete before you delete it from the card.</string>
+    <string name="not_deleted_title">Not deleted</string>
+    <string name="not_deleted_body">The camera refused, didn\'t answer, or has another photo in that place now. These may still be on the card:</string>
 </resources>

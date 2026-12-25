@@ -4,6 +4,23 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.5 (2026-12-25)
+
+Checked before this release was published, on a Samsung Galaxy S9 with made-up positions and test builds shrunk like the released ones. **No real camera was used:** the checks on a photo before downloading and deleting, and the comparison of sizes, were only tested on a computer. The S9 has no separate security chip, so lost and busy keys, the fingerprint and the phone's screen lock were stand-ins. Tried: updating from 0.13.4 with the PIN on; the location log during the update, closed by force at each step of the move to the new key; the log with a busy key, a lost key and a key that came back; the lock with a lost key, opened with the fingerprint and by a reset; and turning the phone. Location itself was never allowed in these tests. In 0.13.4 the location log was gone after restarting the app, although nothing was wrong with its key.
+
+### Fixed
+- **Your PIN works again after a phone update that broke its key.** Some phones lose the key behind the PIN when the system is updated, and then refuse the right PIN. ShutterCtrl now says so, and lets you in with your fingerprint or by resetting the lock with your phone's screen lock. What the app keeps stays.
+- **Geotag downloads after a phone update.** Some phones lose the key that encrypts the location log (the last 24 hours) when the system is updated. The key is now kept in a way that doesn't depend on the phone's separate security chip; a key that still works moves over by itself. When it is really lost, a new log starts; the old one is kept for a day, as long as its positions are of use, and joins the new one if the key works again.
+- **The location log lasts 24 hours again.** Every time ShutterCtrl started anew, the log was deleted, although "Geotag downloads" was on. Photos taken before that got no position.
+- **When the phone's secure storage is only busy for a moment,** the log is no longer deleted. New positions wait in memory and are added later.
+- **Your positions are never saved unencrypted any more.** Earlier versions did that when there was no key.
+- A download that the phone's media library doesn't take is no longer called finished. It says that it failed, and the original is still on the card.
+- **A save that can't be put in its place no longer removes the copy that was there.**
+- **A photo is only marked as downloaded when it's the same photo.** The app went by the number the camera gives a photo, and another card or camera can use that number for another photo: after connecting again, a photo that isn't on your phone could look downloaded. Now the name, size and time have to be the same, and the mark goes away when you remove the photo from your phone.
+- **Deleting and downloading first ask the camera whether it's still the same photo.** When it isn't, or the camera doesn't answer, nothing is deleted. Questions about a photo close when the camera disconnects; an answer given after connecting to another card could have reached another photo.
+- **The question before deleting** says whether ShutterCtrl knows of a complete copy on this phone, and for how many when you delete several. Afterwards it names the files that weren't deleted.
+- A download that ends before the whole photo has arrived is no longer saved as finished. When the camera doesn't say how big a file is, the app says that it couldn't check it, and doesn't mark it as downloaded.
+
 ## v0.13.4 (2026-12-23)
 
 Checked before this release was published, with test builds on a Samsung Galaxy S9 without a camera connected: updating from 0.13.3 with the app lock on. Not tried: an interval series with a real camera, where the change is.

@@ -1,5 +1,9 @@
 package com.vknxworks.shutterctrl.ui.card
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import com.vknxworks.shutterctrl.ui.components.CtrlAlertDialog
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.vknxworks.shutterctrl.ui.nav.ScrollToTopOnReselect
@@ -120,7 +124,10 @@ fun CardScreen() {
     var pickAuto by remember { mutableStateOf(false) }
     val connected = link is Link.Connected
     LaunchedEffect(connected) { if (connected && !card.loaded && !card.loading) c.session.loadCard() }
-    LaunchedEffect(connected) { if (!connected) selected = emptySet() }
+    LaunchedEffect(connected) { if (!connected) { selected = emptySet(); open = null; confirmDelete = null } }
+    // A photo removed from the phone since loses its mark, also right before the question about deleting.
+    LifecycleResumeEffect(Unit) { val j = scope.launch { downloads.look() }; onPauseOrDispose { j.cancel() } }
+    LaunchedEffect(confirmDelete, open) { if (confirmDelete != null || open != null) downloads.look() }
     val today = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date()) }
     val shown = remember(card.items, filter, today) { card.items.filter { it.matches(filter, today) } }
 
@@ -226,26 +233,45 @@ fun CardScreen() {
             scope.launch { c.settings.update { it.copy(autoDownload = v) } }
         }
     }
+    if (downloads.notDeleted.isNotEmpty()) NotDeletedDialog(downloads.notDeleted) { downloads.notDeleted = emptyList() }
     confirmDelete?.let { files ->
         ConfirmDialog(
             stringResource(R.string.delete_title),
-            if (files.size == 1) stringResource(R.string.delete_body_one, files.first().fileName)
-            else stringResource(R.string.delete_body_many, files.size),
+            files.count { downloads.done.containsKey(it.key) }.let { here ->
+                if (files.size == 1) stringResource(if (here == 1) R.string.delete_body_one else R.string.delete_body_one_not_here, files.first().fileName)
+                else stringResource(R.string.delete_body_many, files.size, here)
+            },
             stringResource(R.string.delete_confirm),
             onDismiss = { confirmDelete = null },
         ) {
             confirmDelete = null
             selected = emptySet()
             c.appScope.launch {
-                var failed = 0
+                val stayed = ArrayList<String>()
                 for (f in files) {
-                    runCatching { c.session.delete(f) }.onSuccess { downloads.forget(f.handle) }.onFailure { failed++ }
+                    runCatching { c.session.delete(f) }.onSuccess { downloads.forget(f) }.onFailure { stayed += f.fileName }
                 }
-                val msg = if (failed == 0) context.getString(R.string.deleted, files.size) else context.getString(R.string.delete_failed, failed)
-                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                downloads.notDeleted = stayed
+                if (stayed.size < files.size) Toast.makeText(context, context.getString(R.string.deleted, files.size - stayed.size), Toast.LENGTH_LONG).show()
             }
         }
     }
+}
+
+/** Which files weren't deleted, by name. */
+@Composable
+private fun NotDeletedDialog(names: List<String>, onDismiss: () -> Unit) {
+    CtrlAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.not_deleted_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.not_deleted_body), style = MaterialTheme.typography.bodyMedium)
+                Text(names.joinToString("\n"), style = CtrlType.Data)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok), color = CtrlColors.AccentText) } },
+    )
 }
 
 private fun filterLabel(f: CardFilter) = when (f) {
@@ -296,9 +322,9 @@ private fun Tile(info: ObjectInfo, selected: Boolean, onClick: () -> Unit, onLon
         if (selected) {
             Icon(Icons.Outlined.CheckCircle, stringResource(R.string.selected), Modifier.align(Alignment.TopStart).padding(5.dp).size(20.dp), tint = CtrlColors.AccentText)
         }
-        if (c.downloads.done.containsKey(info.handle)) {
+        if (c.downloads.done.containsKey(info.key)) {
             Icon(Icons.Outlined.Download, null, Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp), tint = CtrlColors.AccentText)
-        } else if (c.downloads.progress.containsKey(info.handle)) {
+        } else if (c.downloads.progress.containsKey(info.key)) {
             CircularProgressIndicator(Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp), color = CtrlColors.AccentText, strokeWidth = 2.dp)
         }
     }
@@ -309,15 +335,16 @@ private fun FileSheet(info: ObjectInfo, onDelete: () -> Unit, onDismiss: () -> U
     val context = LocalContext.current
     val c = context.container
     val lumen = remember { Saver.lumenInstalled(context) }
-    val p = c.downloads.progress[info.handle]
-    val uri = c.downloads.done[info.handle]
+    val p = c.downloads.progress[info.key]
+    val uri = c.downloads.done[info.key]
     val resumeAt = remember(info.handle, p) { c.session.resumeFraction(info) }
 
     fun download(thenOpen: Boolean) {
         c.downloads.enqueue(info) { result ->
-            result.onSuccess { u ->
+            result.onSuccess { saved ->
+                val u = saved.uri
                 val inDownloads = u.toString().contains("/downloads/")
-                Toast.makeText(context, context.getString(if (inDownloads) R.string.downloaded_dl else R.string.downloaded), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(if (!saved.whole) R.string.downloaded_unchecked else if (inDownloads) R.string.downloaded_dl else R.string.downloaded), if (saved.whole) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
                 if (thenOpen) openInLumen(context, u, info)
             }.onFailure { e ->
                 val left = c.session.resumeFraction(info)

@@ -15,12 +15,15 @@ import com.vknxworks.shutterctrl.camera.AutoDownload
 import com.vknxworks.shutterctrl.ptp.Bracketing
 import com.vknxworks.shutterctrl.ptp.FocusStack
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import java.io.IOException
 import java.security.SecureRandom
@@ -105,6 +108,15 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     val settings: StateFlow<AppSettings> = prefs
         .map { it.toSettings() }
         .stateIn(scope, SharingStarted.Eagerly, AppSettings())
+
+    /**
+     * Geotagging as it was really saved, for deleting the location log when it's turned off. [settings] says "off" until
+     * the saved ones are read, and when they can't be: every start of the app would delete the log.
+     */
+    val geotag: Flow<Boolean> = context.appDataStore.data
+        .map { it[K.geotag] ?: false }
+        .retryWhen { e, n -> (e is IOException).also { if (it) delay(1000L * (n + 1).coerceAtMost(30)) } }
+        .distinctUntilChanged()
 
     private fun Preferences.toSettings() = AppSettings(
         lastHost = this[K.lastHost].orEmpty(),

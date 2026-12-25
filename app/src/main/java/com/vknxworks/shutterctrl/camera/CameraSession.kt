@@ -5,7 +5,9 @@ import android.net.Uri
 import android.util.LruCache
 import com.vknxworks.shutterctrl.net.CameraNetwork
 import com.vknxworks.shutterctrl.net.LocalAddress
+import com.vknxworks.shutterctrl.ptp.Arrival
 import com.vknxworks.shutterctrl.ptp.BracketPlan
+import com.vknxworks.shutterctrl.ptp.arrival
 import com.vknxworks.shutterctrl.ptp.CanonData
 import com.vknxworks.shutterctrl.ptp.FocusStack
 import com.vknxworks.shutterctrl.ptp.MovieRecord
@@ -18,6 +20,9 @@ import com.vknxworks.shutterctrl.ptp.PtpException
 import com.vknxworks.shutterctrl.ptp.PtpIpClient
 import com.vknxworks.shutterctrl.ptp.PtpResult
 import com.vknxworks.shutterctrl.ptp.PtpTransport
+import com.vknxworks.shutterctrl.ptp.mustStillHave
+import com.vknxworks.shutterctrl.ptp.objectInfo
+import com.vknxworks.shutterctrl.ptp.ok
 import com.vknxworks.shutterctrl.ptp.PtpUsbClient
 import com.vknxworks.shutterctrl.ptp.Rc
 import com.vknxworks.shutterctrl.ptp.SetupException
@@ -433,12 +438,6 @@ class CameraSession(
         }
     }
 
-    private fun PtpTransport.ok(op: Int, params: IntArray = IntArray(0), data: ByteArray? = null): PtpResult {
-        val r = transact(op, params, data)
-        if (r.code != Rc.OK) throw PtpException("${"0x%04X".format(op)} → ${Rc.name(r.code)}", r.code)
-        return r
-    }
-
     // ---------- Events ----------
 
     /** ShutterCtrl is in the background (set by ShutterCtrlApp's process lifecycle observer). */
@@ -490,10 +489,7 @@ class CameraSession(
 
     // ---------- Card ----------
 
-    private suspend fun objectInfo(handle: Int): ObjectInfo {
-        val r = call { it.ok(Op.GET_OBJECT_INFO, intArrayOf(handle)) }
-        return ObjectInfo.parse(handle, r.data ?: throw PtpException("No object info"))
-    }
+    private suspend fun objectInfo(handle: Int): ObjectInfo = call { it.objectInfo(handle) }
 
     fun loadCard() {
         if (_card.value.loading || client == null) return
@@ -544,28 +540,27 @@ class CameraSession(
 
     /** Where an interrupted download of [info] stopped (0..1), or null when there is nothing to continue. */
     fun resumeFraction(info: ObjectInfo): Float? = synchronized(partials) {
-        partials[partialKey(info)]?.let { (it.offset.toFloat() / it.total).coerceIn(0f, 1f) }
+        partials[info.key]?.let { (it.offset.toFloat() / it.total).coerceIn(0f, 1f) }
     }
-
-    /** The same file on the card, also after a reconnect (when its handle may differ). */
-    private fun partialKey(info: ObjectInfo) = "${info.fileName}|${info.size}|${info.captureDate}"
 
     /**
      * Downloads one file to Pictures/ShutterCtrl; [progress] gets 0..1. When the camera can send parts of a
      * file and an earlier download of the same file stopped part-way, it continues where that one stopped;
      * if this one stops part-way too, what arrived is kept (hidden) for the next try.
      */
-    suspend fun download(info: ObjectInfo, progress: (Float) -> Unit): Uri = withContext(Dispatchers.IO) {
+    suspend fun download(info: ObjectInfo, progress: (Float) -> Unit): Saved = withContext(Dispatchers.IO) {
         val i = this@CameraSession.info ?: throw PtpException("Not connected")
+        call { it.mustStillHave(info) }
         val total = info.size
         val partial = when {
             total in 1 until 0xFFFFFFFFL && i.supports(Op.GET_PARTIAL_OBJECT) -> Op.GET_PARTIAL_OBJECT
             total in 1 until 0xFFFFFFFFL && i.supports(Op.EOS_GET_PARTIAL_OBJECT) -> Op.EOS_GET_PARTIAL_OBJECT
             else -> 0
         }
-        val key = partialKey(info)
+        val key = info.key
         val earlier = if (partial != 0) synchronized(partials) { partials.remove(key) } else null
         val pending = earlier?.let { runCatching { saver.resume(it.uri, it.offset) }.getOrNull() } ?: saver.begin(info)
+        var whole = true
         var offset = earlier?.takeIf { it.uri == pending.uri }?.offset ?: 0L
         try {
             if (partial != 0) {
@@ -583,16 +578,24 @@ class CameraSession(
                     progress((offset.toFloat() / total).coerceIn(0f, 1f))
                 }
             } else {
+                var arrived = 0L
+                var announced = -1L
                 val r = call { c ->
-                    c.transactTo(Op.GET_OBJECT, intArrayOf(info.handle), null, { b, off, len -> pending.out.write(b, off, len) }) { got, t ->
+                    c.transactTo(Op.GET_OBJECT, intArrayOf(info.handle), null, { b, off, len -> pending.out.write(b, off, len); arrived += len }) { got, t ->
+                        announced = t
                         val all = if (t > 0) t else total
                         if (all > 0) progress((got.toFloat() / all).coerceIn(0f, 1f))
                     }
                 }
                 if (r.code != Rc.OK) throw PtpException("Download failed: ${Rc.name(r.code)}", r.code)
+                when (arrival(arrived, total, announced)) {
+                    Arrival.SHORT -> throw PtpException("It ended after $arrived bytes")
+                    Arrival.UNKNOWN -> whole = false
+                    Arrival.WHOLE -> Unit
+                }
             }
             saver.finish(pending) { uri -> geotag(uri, info.mime) }
-            pending.uri
+            Saved(pending.uri, whole)
         } catch (e: Throwable) {
             if (partial != 0 && offset > 0 && offset < total && e !is kotlinx.coroutines.CancellationException) {
                 // Keep what arrived (still hidden from the library) so the next try continues from here.
@@ -613,6 +616,7 @@ class CameraSession(
     suspend fun delete(obj: ObjectInfo) {
         val i = info ?: throw PtpException("Not connected")
         call { c ->
+            c.mustStillHave(obj)
             // Standard DeleteObject: handle and object format (0 = any).
             if (i.supports(Op.DELETE_OBJECT)) c.ok(Op.DELETE_OBJECT, intArrayOf(obj.handle, 0))
             else c.ok(Op.EOS_DELETE_OBJECT, intArrayOf(obj.handle))
