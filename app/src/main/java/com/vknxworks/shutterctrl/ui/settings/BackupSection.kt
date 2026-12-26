@@ -132,7 +132,8 @@ fun BackupGroup() {
                 scope.launch {
                     // Read again at the moment of writing, so nothing changed in between is lost.
                     val ok = c.settings.update { cur -> SettingsBackups.applied(cur, b.settings) }
-                    Toast.makeText(context, if (ok) R.string.backup_restored else R.string.settings_unreadable_failed, Toast.LENGTH_LONG).show()
+                    // What couldn't be saved says so itself.
+                    if (ok) Toast.makeText(context, R.string.backup_restored, Toast.LENGTH_LONG).show()
                 }
             }
         }
