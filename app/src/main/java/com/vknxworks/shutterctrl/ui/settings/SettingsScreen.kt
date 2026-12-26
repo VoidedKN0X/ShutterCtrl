@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,13 +48,13 @@ import com.vknxworks.shutterctrl.ui.components.GroupSwitch
 import com.vknxworks.shutterctrl.ui.components.ScreenTopBar
 import com.vknxworks.shutterctrl.ui.lock.AppLock
 import com.vknxworks.shutterctrl.ui.lock.PinRequest
-import com.vknxworks.shutterctrl.ui.lock.findActivity
 import kotlinx.coroutines.launch
 
 /** Settings, opened from the You page (tap the profile picture). ShutterCtrl follows the phone's dark theme. */
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
+    val texts = androidx.compose.ui.platform.LocalResources.current
     val c = context.container
     val scope = rememberCoroutineScope()
     val settings by c.settings.settings.collectAsStateWithLifecycle()
@@ -91,7 +92,7 @@ fun SettingsScreen() {
             resetAsk = false
             c.session.disconnect()
             set { it.copy(guid = SettingsRepository.newGuid()) }
-            Toast.makeText(context, context.getString(R.string.reset_identity_done), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, texts.getString(R.string.reset_identity_done), Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -102,6 +103,7 @@ fun SettingsScreen() {
 @Composable
 private fun GeotagGroup(settings: AppSettings) {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val scope = rememberCoroutineScope()
     var permitted by remember { mutableStateOf(c.geo.permitted) }
@@ -109,7 +111,7 @@ private fun GeotagGroup(settings: AppSettings) {
         permitted = c.geo.permitted
         c.geo.permissionChanged()
         if (result.values.any { it }) scope.launch { c.settings.update { it.copy(geotag = true) } }
-        else Toast.makeText(context, context.getString(R.string.geotag_denied), Toast.LENGTH_LONG).show()
+        else Toast.makeText(context, texts.getString(R.string.geotag_denied), Toast.LENGTH_LONG).show()
     }
     val sub = when {
         settings.geotag && !permitted -> stringResource(R.string.geotag_sub_no_permission)
@@ -171,26 +173,7 @@ private fun PrivacyAndSecurityGroup(settings: AppSettings) {
                 checked = c.vault.biometricEnabled,
                 icon = Icons.Outlined.Fingerprint,
             ) { on ->
-                if (!on) {
-                    c.vault.disableBiometric()
-                } else if (bioAvailable) {
-                    val activity = context.findActivity()
-                    val cipher = c.vault.biometricEnrolCipher()
-                    if (activity == null || cipher == null) {
-                        Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                    } else {
-                        AppLock.biometricPrompt(
-                            activity,
-                            context.getString(R.string.lock_fingerprint_enable_title),
-                            context.getString(R.string.lock_fingerprint_enable_subtitle),
-                            cipher,
-                        ) { unlocked ->
-                            if (!c.vault.finishBiometricEnrol(unlocked)) {
-                                Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
+                if (!on) c.vault.disableBiometric() else if (bioAvailable) AppLock.request = PinRequest.FINGERPRINT
             }
             GroupChoice(
                 stringResource(R.string.lock_again),

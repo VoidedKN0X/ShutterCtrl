@@ -34,6 +34,7 @@
     <string name="lock_enter_pin">Geef je pincode in</string>
     <string name="lock_pin_required">Geef je pincode in. Die is nodig na een herstart en om de 72 uur.</string>
     <string name="lock_wrong_pin">Verkeerde pincode</string>
+    <string name="lock_saving">Opslaan…</string>
     <string name="lock_too_many">Te veel pogingen. Probeer opnieuw over %1$d s</string>
     <string name="lock_forgot">Pincode vergeten?</string>
     <string name="lock_forgot_title">Pincode vergeten?</string>
@@ -51,7 +52,7 @@
     <string name="lock_pin_mismatch">De pincodes kwamen niet overeen. Begin opnieuw.</string>
     <string name="lock_save_failed">De pincode kon niet bewaard worden. Probeer opnieuw.</string>
     <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
-    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van ShutterCtrl in de instellingen van Android.</string>
+    <string name="lock_erase_failed">De vergrendeling staat nog aan: niet alles is gewist. Probeer opnieuw.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Volgende</string>
     <string name="lock_done">Klaar</string>
@@ -448,4 +449,26 @@
     <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
+    <string name="setting_not_saved">Niet opgeslagen: de opslag is misschien vol.</string>
+    <!-- The same in Dutch. -->
+    <string name="usb_label">USB</string>
+    <string name="connected_sub">%1$s · firmware %2$s</string>
+    <string name="ctl_av">Av</string>
+    <string name="ctl_tv">Tv</string>
+    <string name="ctl_iso">ISO</string>
+    <string name="ctl_wb">WB</string>
+    <string name="ctl_af">AF</string>
+    <string name="unit_s">%1$d s</string>
+    <string name="unit_min">%1$d min</string>
+    <string name="unit_min_s">%1$d min %2$d s</string>
+    <string name="filter_jpeg">JPEG</string>
+    <string name="filter_raw">RAW</string>
+    <string name="auto_jpeg">JPEG</string>
+    <string name="auto_raw">RAW</string>
+    <!-- The same in Dutch. -->
+    <string name="app_name">ShutterCtrl</string>
+    <string name="source_subtitle">github.com/VoidedKN0X/ShutterCtrl</string>
+    <string name="licence_subtitle">GNU General Public License v3.0</string>
+    <string name="about_footer">ShutterCtrl %1$s · VKNXWorks</string>
+    <string name="label_lock_brand">VKNXWorks · Ctrl</string>
 </resources>

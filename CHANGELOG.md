@@ -4,6 +4,20 @@ What changed in each ShutterCtrl release. Every release on the [Releases page](h
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.13.8 (2026-12-26)
+
+### Changed
+- **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
+
+### Fixed
+- A setting that can't be saved, for example because the phone's storage is full, says so. Before, the switch only jumped back.
+- Turning the lock off is refused when the app locks at that same moment.
+- Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
+- The PIN keys no longer move when a longer message comes or goes.
+- After a wrong PIN, some of the keys you had pressed lost their background.
+- With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
+- When your settings can't be read, saving them to a file leaves no empty file behind.
+
 ## v0.13.7 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and a made-up position, with location not allowed, without internet and without a crash: updating from 0.13.6 with the app lock on, where the logged place stayed; turning the lock off and on again; "Forgot PIN?" while something of the logged places couldn't be deleted, where the lock stayed on and ShutterCtrl said so; and "Forgot PIN?" to the end, after which no place and no key was left, and a new place was logged and still readable after a restart. **Done with test commands instead of taps:** turning "Add the phone's location" on and logging the places. **Not tried:** a real position and a camera.

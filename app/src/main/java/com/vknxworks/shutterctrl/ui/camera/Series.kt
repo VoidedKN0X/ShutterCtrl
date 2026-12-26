@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,6 +79,7 @@ private fun SeriesProgress(s: CameraSession.Series, onStop: () -> Unit, onDone: 
 @Composable
 fun BracketGroup() {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val session = c.session
     val scope = rememberCoroutineScope()
@@ -128,7 +130,7 @@ fun BracketGroup() {
                 onClick = {
                     val p = plan ?: return@CtrlButton
                     if (p.shots.size < 2) {
-                        Toast.makeText(context, context.getString(R.string.bracket_no_range), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, texts.getString(R.string.bracket_no_range), Toast.LENGTH_SHORT).show()
                         return@CtrlButton
                     }
                     session.startBracket(p)
@@ -147,6 +149,7 @@ fun BracketGroup() {
 @Composable
 fun FocusStackGroup() {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val session = c.session
     val scope = rememberCoroutineScope()
@@ -196,7 +199,7 @@ fun FocusStackGroup() {
                         onClick = {
                             scope.launch {
                                 runCatching { session.driveLens(FocusStack.driveParam(step, far)) }.onFailure {
-                                    Toast.makeText(context, context.getString(R.string.stack_drive_failed), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, texts.getString(R.string.stack_drive_failed), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },

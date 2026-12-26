@@ -1,5 +1,6 @@
 package com.vknxworks.shutterctrl
 
+import com.vknxworks.shutterctrl.ui.components.NotSavedNotice
 import com.vknxworks.shutterctrl.ui.components.SettingsNotice
 import com.vknxworks.shutterctrl.ui.lock.AppLock
 import android.content.Intent
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
             CtrlWindow(this) {
                 AppRoot()
                 if (AppLock.request == null) SettingsNotice(container.settings.safe)
+                NotSavedNotice(container.settings.notSaved)
             }
         }
     }

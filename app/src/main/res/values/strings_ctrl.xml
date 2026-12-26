@@ -42,6 +42,7 @@
     <string name="lock_enter_pin">Enter your PIN</string>
     <string name="lock_pin_required">Enter your PIN. It\'s needed after a restart and every 72 hours.</string>
     <string name="lock_wrong_pin">Wrong PIN</string>
+    <string name="lock_saving">Saving…</string>
     <string name="lock_too_many">Too many tries. Try again in %1$d s</string>
     <string name="lock_forgot">Forgot PIN?</string>
     <string name="lock_forgot_title">Forgot your PIN?</string>
@@ -59,7 +60,7 @@
     <string name="lock_pin_mismatch">The PINs didn\'t match. Start again.</string>
     <string name="lock_save_failed">Couldn\'t save the PIN. Try again.</string>
     <string name="lock_off_failed">The lock couldn\'t be turned off and is still on. Try again.</string>
-    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear ShutterCtrl\'s storage in Android\'s settings.</string>
+    <string name="lock_erase_failed">The app lock is still on: not everything could be deleted. Try again.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Next</string>
     <string name="lock_done">Done</string>

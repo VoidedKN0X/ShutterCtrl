@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +48,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun BluetoothRemoteGroup() {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val ble = c.ble
     val scope = rememberCoroutineScope()
@@ -58,7 +60,7 @@ fun BluetoothRemoteGroup() {
         val next = afterPermission
         afterPermission = null
         if (result.values.all { it }) next?.invoke()
-        else Toast.makeText(context, context.getString(R.string.ble_permission_denied), Toast.LENGTH_LONG).show()
+        else Toast.makeText(context, texts.getString(R.string.ble_permission_denied), Toast.LENGTH_LONG).show()
     }
     fun withPermission(action: () -> Unit) {
         if (ble.hasPermissions()) action() else { afterPermission = action; ask.launch(BleRemote.PERMISSIONS) }
@@ -77,7 +79,7 @@ fun BluetoothRemoteGroup() {
                         onClick = {
                             scope.launch {
                                 val on = !focusing
-                                if (ble.focus(on)) focusing = on else { focusing = false; Toast.makeText(context, context.getString(R.string.ble_send_failed), Toast.LENGTH_SHORT).show() }
+                                if (ble.focus(on)) focusing = on else { focusing = false; Toast.makeText(context, texts.getString(R.string.ble_send_failed), Toast.LENGTH_SHORT).show() }
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -90,7 +92,7 @@ fun BluetoothRemoteGroup() {
                         onClick = {
                             scope.launch {
                                 focusing = false
-                                if (!ble.shoot()) Toast.makeText(context, context.getString(R.string.ble_send_failed), Toast.LENGTH_SHORT).show()
+                                if (!ble.shoot()) Toast.makeText(context, texts.getString(R.string.ble_send_failed), Toast.LENGTH_SHORT).show()
                             }
                         },
                         icon = Icons.Outlined.PhotoCamera,

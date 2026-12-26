@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,7 @@ fun MoreSettingsRow(modifier: Modifier = Modifier) {
 @Composable
 private fun SettingTiles(settingsList: List<Setting>, modifier: Modifier) {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val session = context.container.session
     val scope = rememberCoroutineScope()
     val props by session.props.collectAsStateWithLifecycle()
@@ -90,7 +92,7 @@ private fun SettingTiles(settingsList: List<Setting>, modifier: Modifier) {
             CtrlCard(
                 Modifier.weight(1f),
                 onClick = {
-                    if (choices.isEmpty()) Toast.makeText(context, context.getString(R.string.ctl_no_choices), Toast.LENGTH_SHORT).show()
+                    if (choices.isEmpty()) Toast.makeText(context, texts.getString(R.string.ctl_no_choices), Toast.LENGTH_SHORT).show()
                     else open = s
                 },
                 padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 12.dp),
@@ -117,7 +119,7 @@ private fun SettingTiles(settingsList: List<Setting>, modifier: Modifier) {
             open = null
             scope.launch {
                 runCatching { session.setProp(s.prop, value) }.onFailure {
-                    Toast.makeText(context, context.getString(R.string.ctl_set_failed), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, texts.getString(R.string.ctl_set_failed), Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,6 +118,7 @@ fun CameraScreen() {
 @Composable
 private fun ConnectPanel(link: Link) {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val scope = rememberCoroutineScope()
     val settings by c.settings.settings.collectAsStateWithLifecycle()
@@ -136,7 +138,7 @@ private fun ConnectPanel(link: Link) {
                 return@launch
             }
             c.settings.update { it.copy(lastHost = text.trim()) }
-            c.session.connect(text.trim(), guid, context.getString(R.string.app_name))
+            c.session.connect(text.trim(), guid, texts.getString(R.string.app_name))
         }
     }
 
@@ -195,7 +197,7 @@ private fun ConnectPanel(link: Link) {
                     stringResource(R.string.usb_camera_sub),
                     icon = Icons.Outlined.Usb,
                     showChevron = true,
-                    onClick = { c.session.connectUsb(cam, context.getString(R.string.usb_label)) },
+                    onClick = { c.session.connectUsb(cam, texts.getString(R.string.usb_label)) },
                 )
             }
         }

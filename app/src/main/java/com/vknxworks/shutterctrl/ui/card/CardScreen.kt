@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,6 +114,7 @@ private fun ObjectInfo.matches(f: CardFilter, today: String): Boolean = when (f)
 @Composable
 fun CardScreen() {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val scope = rememberCoroutineScope()
     val link by c.session.link.collectAsStateWithLifecycle()
@@ -182,7 +184,7 @@ fun CardScreen() {
                 CtrlSquareButton(Icons.Outlined.SelectAll, stringResource(R.string.select_all), { selected = selected + shown.map { it.handle } })
                 CtrlSquareButton(Icons.Outlined.Download, stringResource(R.string.download_selected), {
                     val added = downloads.enqueueAll(picked)
-                    if (added == 0) Toast.makeText(context, context.getString(R.string.batch_nothing_new), Toast.LENGTH_SHORT).show()
+                    if (added == 0) Toast.makeText(context, texts.getString(R.string.batch_nothing_new), Toast.LENGTH_SHORT).show()
                     selected = emptySet()
                 })
                 if (c.session.canDelete) {
@@ -254,7 +256,7 @@ fun CardScreen() {
                     runCatching { c.session.delete(f) }.onSuccess { downloads.forget(f) }.onFailure { stayed += f.fileName }
                 }
                 downloads.notDeleted = stayed
-                if (stayed.size < files.size) Toast.makeText(context, context.getString(R.string.deleted, files.size - stayed.size), Toast.LENGTH_LONG).show()
+                if (stayed.size < files.size) Toast.makeText(context, texts.getString(R.string.deleted, files.size - stayed.size), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -335,6 +337,7 @@ private fun Tile(info: ObjectInfo, selected: Boolean, onClick: () -> Unit, onLon
 @Composable
 private fun FileSheet(info: ObjectInfo, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val texts = androidx.compose.ui.platform.LocalResources.current
     val c = context.container
     val lumen = remember { Saver.lumenInstalled(context) }
     val p = c.downloads.progress[info.key]
@@ -346,12 +349,12 @@ private fun FileSheet(info: ObjectInfo, onDelete: () -> Unit, onDismiss: () -> U
             result.onSuccess { saved ->
                 val u = saved.uri
                 val inDownloads = u.toString().contains("/downloads/")
-                Toast.makeText(context, context.getString(if (!saved.whole) R.string.downloaded_unchecked else if (inDownloads) R.string.downloaded_dl else R.string.downloaded), if (saved.whole) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+                Toast.makeText(context, texts.getString(if (!saved.whole) R.string.downloaded_unchecked else if (inDownloads) R.string.downloaded_dl else R.string.downloaded), if (saved.whole) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
                 if (thenOpen) openInLumen(context, u, info)
             }.onFailure { e ->
                 val left = c.session.resumeFraction(info)
-                val msg = if (left != null) context.getString(R.string.download_interrupted, (left * 100).toInt())
-                else if (e is NotOnCardException || e is CutShortException) c.downloads.said(e) else context.getString(R.string.download_failed, c.downloads.said(e))
+                val msg = if (left != null) texts.getString(R.string.download_interrupted, (left * 100).toInt())
+                else if (e is NotOnCardException || e is CutShortException) c.downloads.said(e) else texts.getString(R.string.download_failed, c.downloads.said(e))
                 Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
             }
         }

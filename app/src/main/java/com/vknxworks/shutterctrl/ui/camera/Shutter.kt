@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +48,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ShutterButtons(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val texts = LocalResources.current
     val c = context.container
     val session = c.session
     val scope = rememberCoroutineScope()
@@ -61,7 +63,7 @@ fun ShutterButtons(modifier: Modifier = Modifier) {
     var busy by remember { mutableStateOf(false) }
     var timerJob by remember { mutableStateOf<Job?>(null) }
 
-    fun failed() = Toast.makeText(context, context.getString(R.string.shoot_failed), Toast.LENGTH_SHORT).show()
+    fun failed() = Toast.makeText(context, texts.getString(R.string.shoot_failed), Toast.LENGTH_SHORT).show()
 
     Row(modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         CtrlSecondaryButton(

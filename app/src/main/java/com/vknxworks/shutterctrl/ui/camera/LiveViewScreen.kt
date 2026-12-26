@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -138,6 +139,7 @@ fun LiveViewScreen() {
     val props by session.props.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val texts = LocalResources.current
     var zoom by rememberSaveable { mutableIntStateOf(1) }
     var centre by remember { mutableStateOf(0.5f to 0.5f) }
 
@@ -213,7 +215,7 @@ fun LiveViewScreen() {
                         onClick = {
                             scope.launch {
                                 runCatching { session.setMovieRecording(!recording) }.onFailure {
-                                    Toast.makeText(context, context.getString(R.string.movie_failed), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, texts.getString(R.string.movie_failed), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },

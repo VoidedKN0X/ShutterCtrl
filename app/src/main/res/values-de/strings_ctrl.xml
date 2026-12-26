@@ -42,6 +42,7 @@
     <string name="lock_enter_pin">Gib deine PIN ein</string>
     <string name="lock_pin_required">Gib deine PIN ein. Sie ist nach einem Neustart und alle 72 Stunden nötig.</string>
     <string name="lock_wrong_pin">Falsche PIN</string>
+    <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_too_many">Zu viele Versuche. Versuch es in %1$d s erneut</string>
     <string name="lock_forgot">PIN vergessen?</string>
     <string name="lock_forgot_title">PIN vergessen?</string>
@@ -59,7 +60,7 @@
     <string name="lock_pin_mismatch">Die PINs stimmen nicht überein. Fang noch einmal an.</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuch es noch einmal.</string>
     <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
-    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von ShutterCtrl in den Android-Einstellungen.</string>
+    <string name="lock_erase_failed">Die Sperre ist noch an: Nicht alles ist gelöscht. Versuche es erneut.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Weiter</string>
     <string name="lock_done">Fertig</string>
