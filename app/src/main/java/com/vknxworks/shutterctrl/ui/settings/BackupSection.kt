@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.shutterctrl.BuildConfig
 import com.vknxworks.shutterctrl.R
 import com.vknxworks.shutterctrl.container
@@ -111,7 +112,7 @@ fun BackupGroup() {
     }
 
     pending?.let { b ->
-        val current = c.settings.settings.value
+        val current by c.settings.settings.collectAsStateWithLifecycle()
         val changes = SettingsBackups.changed(current, SettingsBackups.applied(current, b.settings))
         val names = changes.map { stringResource(it) }
         if (names.isEmpty()) {
