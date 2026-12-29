@@ -41,4 +41,7 @@ jobs:
           ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > deps.txt
 
       - name: Check them for known vulnerabilities
+        env:
+          # Fail when the database can't be asked, instead of passing without a check.
+          OSV_REQUIRED: "true"
         run: python3 -I .github/scripts/check-dependencies.py deps.txt
