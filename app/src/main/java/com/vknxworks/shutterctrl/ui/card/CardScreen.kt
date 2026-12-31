@@ -361,7 +361,7 @@ private fun FileSheet(info: ObjectInfo, onDelete: () -> Unit, onDismiss: () -> U
     }
 
     CtrlBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(info.fileName, style = MaterialTheme.typography.titleLarge)
             Text(
                 listOfNotNull(
