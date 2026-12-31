@@ -6,6 +6,8 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.13.9 (2026-12-31)
 
+Checked before this release was published, with builds shrunk like the released one that had no network permission, and without a crash. **On a Samsung Galaxy S9:** updated from 0.13.8 with the app lock on, where a wrong PIN was refused, the right one opened the app and the settings were kept; "Forgot PIN?" read to its end in German with the largest text, upright and on its side, and left with "Cancel"; and the app lock turned off and on again, with a restart after each. **On an Android emulator:** "Forgot PIN?" in German, English, Dutch and French with the largest text, upright and on its side, to its last word; the panel of a made-up picture on the card, to "Delete from the card" and tapped, on its side and with the largest German text, which one of these builds opened without a camera; all settings changed and still there after a new start; and the settings file saved and read into a new installation, which named what it would change. **Not tried:** a real camera.
+
 ### Fixed
 - **With large text or the phone on its side, a question uses more of the screen and scrolls as a whole,** so that a long one can be read to its end. Buttons that don't fit beside each other stand under each other.
 - With large text, titles and the words on a button get more lines instead of ending in dots, such as "Download to this phone" in German. The panel of a picture on the card scrolls to its last button.
