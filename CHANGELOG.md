@@ -8,8 +8,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ### Fixed
 - **With large text or the phone on its side, a question uses more of the screen and scrolls as a whole,** so that a long one can be read to its end. Buttons that don't fit beside each other stand under each other.
-- **With the phone on its side, the panel of a picture on the card scrolls to its last button.**
-- With large text, titles get more lines instead of ending in dots.
+- With large text, titles and the words on a button get more lines instead of ending in dots, such as "Download to this phone" in German. The panel of a picture on the card scrolls to its last button.
 - While a list is open at the bottom of the screen, the letters of the status bar follow a change between light and dark.
 
 ## v0.13.8 (2026-12-27)
